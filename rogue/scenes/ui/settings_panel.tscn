@@ -1,0 +1,131 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://rogue/scripts/ui/settings_panel.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/textures/blocks/dirt.png" id="2_dirt"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/header_separator.png" id="3_sep"]
+[ext_resource type="Script" path="res://rogue/scripts/ui/mc_option_slider.gd" id="4_slider"]
+
+[node name="SettingsPanel" type="CanvasLayer"]
+process_mode = 3
+layer = 35
+visible = false
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DirtBg" type="TextureRect" parent="Root"]
+modulate = Color(0.24, 0.24, 0.26, 1)
+texture_filter = 1
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.35
+anchor_bottom = 0.35
+scale = Vector2(3, 3)
+texture = ExtResource("2_dirt")
+stretch_mode = 1
+
+[node name="DimBg" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.45)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Root/Center"]
+custom_minimum_size = Vector2(540, 410)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Root/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="Root/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 28
+text = "音乐与声音选项"
+horizontal_alignment = 1
+
+[node name="TopSeparator" type="TextureRect" parent="Root/Center/Panel/VBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(460, 4)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("3_sep")
+stretch_mode = 1
+
+[node name="SlidersBox" type="VBoxContainer" parent="Root/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="MasterSlider" type="Control" parent="Root/Center/Panel/VBox/SlidersBox"]
+custom_minimum_size = Vector2(360, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+script = ExtResource("4_slider")
+
+[node name="BgmSlider" type="Control" parent="Root/Center/Panel/VBox/SlidersBox"]
+custom_minimum_size = Vector2(360, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+script = ExtResource("4_slider")
+
+[node name="SfxSlider" type="Control" parent="Root/Center/Panel/VBox/SlidersBox"]
+custom_minimum_size = Vector2(360, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+script = ExtResource("4_slider")
+
+[node name="NowPlayingLabel" type="Label" parent="Root/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "当前背景音乐：Aria Math"
+horizontal_alignment = 1
+
+[node name="BottomSeparator" type="TextureRect" parent="Root/Center/Panel/VBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(460, 4)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("3_sep")
+stretch_mode = 1
+
+[node name="BtnRow" type="HBoxContainer" parent="Root/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="ResetButton" type="Button" parent="Root/Center/Panel/VBox/BtnRow"]
+custom_minimum_size = Vector2(168, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "恢复默认"
+
+[node name="DoneButton" type="Button" parent="Root/Center/Panel/VBox/BtnRow"]
+custom_minimum_size = Vector2(190, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "完成"

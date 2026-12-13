@@ -1,0 +1,151 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rogue/scripts/ui/pause_panel.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://rogue/scenes/ui/settings_panel.tscn" id="2_settings"]
+
+[node name="PausePanel" type="CanvasLayer"]
+process_mode = 3
+layer = 30
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DimBg" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.58)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Root/Center"]
+custom_minimum_size = Vector2(780, 440)
+layout_mode = 2
+
+[node name="MainRow" type="HBoxContainer" parent="Root/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 26
+alignment = 1
+
+[node name="LeftCol" type="VBoxContainer" parent="Root/Center/Panel/MainRow"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_constants/separation = 11
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="Root/Center/Panel/MainRow/LeftCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 28
+text = "游戏已暂停"
+horizontal_alignment = 1
+
+[node name="StatsLabel" type="Label" parent="Root/Center/Panel/MainRow/LeftCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.9, 0.92, 1)
+theme_override_font_sizes/font_size = 14
+text = "当前等级：Lv.1"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="Root/Center/Panel/MainRow/LeftCol"]
+custom_minimum_size = Vector2(240, 38)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 17
+text = "继续生存"
+
+[node name="SettingsButton" type="Button" parent="Root/Center/Panel/MainRow/LeftCol"]
+custom_minimum_size = Vector2(240, 38)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 17
+text = "选项设置"
+
+[node name="RestartButton" type="Button" parent="Root/Center/Panel/MainRow/LeftCol"]
+custom_minimum_size = Vector2(240, 38)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 17
+text = "重新开始"
+
+[node name="MenuButton" type="Button" parent="Root/Center/Panel/MainRow/LeftCol"]
+custom_minimum_size = Vector2(240, 38)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 17
+text = "返回主菜单"
+
+[node name="RightCol" type="VBoxContainer" parent="Root/Center/Panel/MainRow"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="MapTitleLabel" type="Label" parent="Root/Center/Panel/MainRow/RightCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 17
+text = "战场全图（128×128）"
+horizontal_alignment = 1
+
+[node name="MapFrame" type="PanelContainer" parent="Root/Center/Panel/MainRow/RightCol"]
+custom_minimum_size = Vector2(272, 272)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="MapCanvas" type="Control" parent="Root/Center/Panel/MainRow/RightCol/MapFrame"]
+custom_minimum_size = Vector2(256, 256)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MapTex" type="TextureRect" parent="Root/Center/Panel/MainRow/RightCol/MapFrame/MapCanvas"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch_mode = 5
+
+[node name="MapMarkers" type="Control" parent="Root/Center/Panel/MainRow/RightCol/MapFrame/MapCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MapInfoLabel" type="Label" parent="Root/Center/Panel/MainRow/RightCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.92, 0.86, 1)
+theme_override_font_sizes/font_size = 13
+text = "坐标: (0, 0)  |  敌怪: 0  |  宝箱: 0"
+horizontal_alignment = 1
+
+[node name="LegendRow" type="HBoxContainer" parent="Root/Center/Panel/MainRow/RightCol"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="SettingsPanel" parent="." instance=ExtResource("2_settings")]

@@ -9,6 +9,8 @@ const PICKUP_SCENE := preload("res://scenes/props/pickup.tscn")
 const TERMINAL_SCENE := preload("res://scenes/props/terminal.tscn")
 const VENT_SCENE := preload("res://scenes/props/vent.tscn")
 const CRAFT_SCENE := preload("res://scenes/props/crafting.tscn")
+const GATE_SCENE := preload("res://scenes/world/seal_gate.tscn")
+const TRIGGER_SCENE := preload("res://scenes/world/breach_trigger.tscn")
 
 const WALL_CHARS := "#="
 const WALKABLE_CHARS := ".,CDXTPVKY"   # 地图中可站立/铺地板的字符
@@ -36,16 +38,76 @@ var spawn_position := Vector2.ZERO
 var _door_defs: Dictionary = {}
 var _tile_sets: Dictionary = {}
 
+# 收容舱：cid -> 封锁闸门节点；triggers 为走廊上的触发区
+var gates: Dictionary = {}
+var triggers: Array = []
+var containment_defs: Array = []
+
 
 func build(id: String, def: Dictionary) -> void:
 	region_id = id
 	definition = def
 	rows = PackedStringArray(def.get("map", []))
 	_door_defs = def.get("doors", {})
+	containment_defs = def.get("containments", [])
 	tile_size_guard()
 	_build_tiles()
 	_build_walls_and_colliders()
 	_build_props()
+	_build_containments()
+
+
+func _build_containments() -> void:
+	for i in containment_defs.size():
+		var c: Dictionary = containment_defs[i]
+		var cid := str(c.get("id", "c%d" % (i + 1)))
+		var gate_cell := cell_from_array(c.get("gate", []))
+		if gate_cell.x >= 0:
+			var gate := GATE_SCENE.instantiate()
+			gate.position = cell_to_world(gate_cell)
+			_props.add_child(gate)
+			gate.setup(region_id, cid)
+			gates[cid] = gate
+		var trigger_cell := cell_from_array(c.get("trigger", []))
+		if trigger_cell.x >= 0:
+			var trigger := TRIGGER_SCENE.instantiate()
+			trigger.position = cell_to_world(trigger_cell)
+			trigger.setup(c)
+			trigger.player_entered.connect(_on_trigger_entered)
+			_props.add_child(trigger)
+			triggers.append(trigger)
+
+
+func _on_trigger_entered(containment: Dictionary) -> void:
+	EventBus.breach_zone_entered.emit(region_id, containment)
+
+
+func cell_from_array(arr: Variant) -> Vector2i:
+	if typeof(arr) == TYPE_ARRAY and arr.size() >= 2:
+		return Vector2i(int(arr[0]), int(arr[1]))
+	return Vector2i(-1, -1)
+
+
+func containment_anchor(containment: Dictionary) -> Vector2:
+	var cell := cell_from_array(containment.get("anchor", []))
+	if cell.x < 0:
+		return spawn_position
+	return cell_to_world(cell)
+
+
+func containment_door_world(containment: Dictionary) -> Vector2:
+	return cell_to_world(cell_from_array(containment.get("door", [])))
+
+
+func gate_for(containment_id: String) -> Node:
+	return gates.get(containment_id, null)
+
+
+func door_near(world: Vector2, radius := 12.0) -> Node:
+	for child in _props.get_children():
+		if child is Door and child.global_position.distance_to(world) <= radius:
+			return child
+	return null
 
 
 func tile_size_guard() -> void:

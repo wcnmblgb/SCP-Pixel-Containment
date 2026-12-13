@@ -28,6 +28,13 @@ signal entity_killed(entity_id: String, region_id: String, grade: String)
 signal entity_alerted(entity_id: String, region_id: String)
 signal hallucination_triggered()
 
+# 收容舱 Boss 战（靠近收容舱 -> 收容失效 -> 击败才开路）
+signal breach_zone_entered(region_id: String, containment: Dictionary)
+signal breach_started(region_id: String, containment_id: String, display_name: String, max_hp: float)
+signal breach_hp_changed(region_id: String, containment_id: String, hp: float, max_hp: float)
+signal breach_cleared(region_id: String, containment_id: String, display_name: String)
+signal gate_state_changed(region_id: String, containment_id: String, open: bool)
+
 # 叙事
 signal broadcast_received(text: String, urgent: bool)
 signal objective_changed(text: String)

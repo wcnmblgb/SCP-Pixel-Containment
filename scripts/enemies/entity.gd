@@ -15,6 +15,13 @@ const VISUALS := {
 	"scp_131": {"sheet": "res://assets/textures/entities/scp131_sheet.png", "tint": "#F0FFFF", "scale": 1.15},
 	"scp_049_2": {"sheet": "res://assets/textures/entities/zombie_sheet.png", "tint": "#80C080", "scale": 1.1},
 	"flesh_beast": {"sheet": "res://assets/textures/entities/zombie_sheet.png", "tint": "#C03030", "scale": 1.3},
+	"scp_682": {"sheet": "res://assets/textures/entities/iron_golem_sheet.png", "tint": "#5A7A3A", "scale": 1.45},
+	"scp_457": {"sheet": "res://assets/textures/entities/witch_sheet.png", "tint": "#FF8A2A", "scale": 1.3},
+	"scp_966": {"sheet": "res://assets/textures/entities/alex_sheet.png", "tint": "#C8D0E8", "scale": 1.2},
+	"scp_035": {"sheet": "res://assets/textures/entities/steve_sheet.png", "tint": "#F2F0F5", "scale": 1.25},
+	"scp_008": {"sheet": "res://assets/textures/entities/zombie_leather_sheet.png", "tint": "#7AC04A", "scale": 1.15},
+	"scp_999": {"sheet": "res://assets/textures/entities/xp_orb_sheet.png", "tint": "#FFA8D0", "scale": 1.3},
+	"skeleton_archer": {"sheet": "res://assets/textures/entities/skeleton_sheet.png", "tint": "#D8D8D8", "scale": 1.1},
 }
 
 var entity_id := ""
@@ -36,6 +43,18 @@ var _anim_time := 0.0
 var _facing := 1
 var _touch_cd := 0.0
 var _base_scale := Vector2.ONE
+
+# --- Boss 战（收容失效）---
+var is_boss := false
+var boss_key := ""              # 收容舱 id（c1..c5）
+var boss_behavior := "chase"    # chase/dash/rage/corrode/plague/lure/regen/burn/stealth/possess/swarm
+var boss_data: Dictionary = {}
+var _dash_time := 0.0
+var _dash_cd := 1.6
+var _dash_dir := Vector2.RIGHT
+var _mob_cd := 6.0
+var _aura_cd := 0.0
+var _stealth_t := 0.0
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var shadow: Sprite2D = $Shadow
@@ -84,7 +103,8 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		sprite.modulate.a = 0.55
 		return
-	sprite.modulate.a = 1.0
+	if not (is_boss and boss_behavior == "stealth"):
+		sprite.modulate.a = 1.0
 
 	if stunned > 0.0:
 		stunned = maxf(stunned - delta, 0.0)
@@ -96,6 +116,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _behavior(delta: float) -> void:
+	if is_boss:
+		_boss_behavior(delta)
+		return
 	var target := _get_player()
 	if target == null:
 		_apply_knockback(delta)
@@ -105,6 +128,116 @@ func _behavior(delta: float) -> void:
 	_knockback = _knockback.move_toward(Vector2.ZERO, 480.0 * delta)
 	move_and_slide()
 	_try_contact_damage(target)
+
+
+func make_boss(data: Dictionary) -> void:
+	## 收容失效后的 Boss 形态：可击杀、体型放大、按行为模式行动
+	is_boss = true
+	boss_data = data
+	boss_key = str(data.get("id", ""))
+	boss_behavior = str(data.get("behavior", "chase"))
+	unkillable = false
+	display_name = str(data.get("name", display_name))
+	max_hp = float(data.get("hp", maxi(int(max_hp), 200)))
+	hp = max_hp
+	base_speed = float(data.get("speed", base_speed))
+	melee_damage = float(data.get("melee", melee_damage))
+	containment_kill = 0.0
+	sprite.scale = _base_scale * 1.35
+	_base_scale = sprite.scale
+	z_index = 2
+	if boss_behavior == "stealth":
+		sprite.modulate.a = 0.5
+	queue_redraw()
+	EventBus.breach_hp_changed.emit(GameState.current_region, boss_key, hp, max_hp)
+
+
+func _boss_behavior(delta: float) -> void:
+	var target := _get_player()
+	if target == null:
+		_apply_knockback(delta)
+		return
+	var to_player := target.global_position - global_position
+	var dir := to_player.normalized()
+	var speed := base_speed
+	_dash_cd = maxf(_dash_cd - delta, 0.0)
+	_mob_cd = maxf(_mob_cd - delta, 0.0)
+	_aura_cd = maxf(_aura_cd - delta, 0.0)
+	_stealth_t += delta
+	match boss_behavior:
+		"dash":
+			if _dash_time > 0.0:
+				_dash_time -= delta
+				velocity = _dash_dir * base_speed * 3.4 + _knockback
+			else:
+				velocity = dir * base_speed * 0.45 + _knockback
+				if _dash_cd <= 0.0:
+					_dash_cd = 2.4
+					_dash_time = 0.32
+					_dash_dir = dir
+					AudioManager.play("bow", -12, 1.4)
+		"rage":
+			var missing := 1.0 - clampf(hp / max_hp, 0.0, 1.0)
+			speed = base_speed * (1.0 + missing * 0.95)
+			velocity = dir * speed + _knockback
+		"stealth":
+			var phase := sin(_stealth_t * 2.2)
+			sprite.modulate.a = 0.28 if phase < 0.0 else 0.85
+			speed = base_speed * (1.35 if phase < 0.0 else 0.75)
+			velocity = dir * speed + _knockback
+		"corrode":
+			velocity = dir * speed + _knockback
+			if global_position.distance_to(target.global_position) < 40.0:
+				GameState.slow_time = maxf(GameState.slow_time, 1.5)
+				GameState.slow_ratio = 0.6
+		"regen":
+			hp = minf(hp + max_hp * 0.012 * delta, max_hp)
+			queue_redraw()
+			velocity = dir * speed + _knockback
+		"burn":
+			velocity = dir * speed + _knockback
+			if _aura_cd <= 0.0 and global_position.distance_to(target.global_position) < 46.0:
+				_aura_cd = 1.4
+				GameState.damage(7.0, "灼烧")
+				_spawn_aura()
+		"plague", "possess", "swarm":
+			velocity = dir * speed + _knockback
+			if _mob_cd <= 0.0:
+				_mob_cd = 7.0 if boss_behavior != "swarm" else 8.0
+				_spawn_minions(2 if boss_behavior == "swarm" else 1)
+		"lure":
+			# 忽快忽慢地逼近，制造“模仿声音”的压迫感
+			speed = base_speed * (1.5 if fmod(_stealth_t, 3.0) < 0.8 else 0.55)
+			velocity = dir * speed + _knockback
+		_:
+			velocity = dir * speed + _knockback
+	_knockback = _knockback.move_toward(Vector2.ZERO, 480.0 * delta)
+	move_and_slide()
+	_try_contact_damage(target)
+
+
+func _spawn_minions(count: int) -> void:
+	var game := get_tree().get_first_node_in_group("game_controller")
+	if game == null or not game.has_method("spawn_entity_at"):
+		return
+	for i in count:
+		var offset := Vector2(randf_range(-26, 26), randf_range(-18, 18))
+		game.spawn_entity_at("scp_049_2", global_position + offset)
+	AudioManager.play("zombie_hurt", -14, 0.8)
+
+
+func _spawn_aura() -> void:
+	var fx := Sprite2D.new()
+	fx.texture = load("res://assets/textures/particles/soul_flame_sheet.png") if ResourceLoader.exists("res://assets/textures/particles/soul_flame_sheet.png") else null
+	fx.modulate = Color(1.0, 0.55, 0.15, 0.85)
+	fx.hframes = 4
+	fx.position = Vector2.ZERO
+	add_child(fx)
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(fx, "scale", Vector2(2.2, 2.2), 0.5)
+	tween.tween_property(fx, "modulate:a", 0.0, 0.5)
+	tween.chain().tween_callback(fx.queue_free)
 
 
 func _apply_knockback(delta: float) -> void:
@@ -172,6 +305,8 @@ func take_damage(amount: float, kind := "melee", dir := Vector2.ZERO) -> void:
 		_knockback = dir.normalized() * 120.0
 	if kind == "taser":
 		stunned = 2.0
+	if is_boss:
+		EventBus.breach_hp_changed.emit(GameState.current_region, boss_key, maxf(hp, 0.0), max_hp)
 	if hp <= 0.0:
 		_die()
 
@@ -187,7 +322,10 @@ func _flash() -> void:
 func _restore_tint() -> void:
 	var visual: Dictionary = VISUALS.get(entity_id, {})
 	if not visual.is_empty():
-		sprite.modulate = Color(str(visual.get("tint", "#ffffff")))
+		var tint := Color(str(visual.get("tint", "#ffffff")))
+		if is_boss and boss_behavior == "stealth" and sprite.modulate.a < 1.0:
+			tint.a = sprite.modulate.a
+		sprite.modulate = tint
 
 
 func _spawn_number(amount: float) -> void:
@@ -198,6 +336,17 @@ func _spawn_number(amount: float) -> void:
 
 
 func _die() -> void:
+	if is_boss:
+		# Boss 战胜利：通知主控打开封锁闸门
+		var drop := str(boss_data.get("drop", ""))
+		if drop != "":
+			GameState.add_item(drop, 2)
+		EventBus.emit_toast("%s 重新收容成功，闸门开启" % display_name)
+		GameState.modify_containment(GameState.current_region, 4.0)
+		EventBus.breach_cleared.emit(GameState.current_region, boss_key, display_name)
+		AudioManager.play("levelup", -4)
+		queue_free()
+		return
 	GameState.modify_containment(GameState.current_region, -containment_kill)
 	EventBus.entity_killed.emit(entity_id, GameState.current_region, grade)
 	if rare_drop != "":

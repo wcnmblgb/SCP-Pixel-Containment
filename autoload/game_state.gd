@@ -2,7 +2,7 @@ extends Node
 ## 游戏状态单例：玩家数值、背包、门禁、区域收容强度、剧情标志与存档
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 
 # 物品栏（hotbar）与背包：功能类进物品栏，道具/合成类进背包
 # 物品栏初始 5 格，每下潜一层区域 +1 格（最多 9 格），死亡重生后扩容失效
@@ -19,11 +19,18 @@ const MELEE_DAMAGE := 10.0
 const CONTAMINATION_MAX := 100.0
 const REGION_CONTAINMENT_MAX := 100.0
 
+# 彩蛋：↑↑↓↓←→←→BA —— 生命 ×30、伤害 ×10（仅剧情模式；再次输入可关闭）
+const KONAMI_CODE: Array[int] = [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LEFT, KEY_RIGHT, KEY_B, KEY_A]
+const KONAMI_HP_MULT := 30.0
+const KONAMI_DAMAGE_MULT := 10.0
+
 # 物品数据库由物品系统在 _ready 注入（id -> 定义字典）
 var item_db: Dictionary = {}
 
 var max_hp := DEFAULT_MAX_HP
+var base_max_hp := DEFAULT_MAX_HP   # 不叠彩蛋倍率的原始上限（存档只存这个）
 var hp := DEFAULT_MAX_HP
+var damage_multiplier := 1.0       # 彩蛋：玩家造成伤害的倍率
 var contamination := 0.0
 var poison_dps := 0.0
 var stun_time := 0.0
@@ -33,14 +40,15 @@ var invisibility_time := 0.0
 var immunity_time := 0.0          # SCP-500 全免疫剩余时间
 var painkiller_time := 0.0        # 忽略减速
 var cognitive_immunity := false   # SCP-714 / SCP-148 头盔
+var armor_ratio := 1.0            # 护甲减伤系数（1.0 = 无减伤）
 var speed_multiplier := 1.0
 var dead := false
 var death_cause := ""
 var deaths := 0
 var play_time := 0.0
 
-var inventory: Array[String] = []
-var backpack: Array[String] = []
+var hotbar: Array[String] = []    # 物品栏固定槽位，"" 表示空格
+var backpack: Array[String] = []  # 背包固定槽位（27 格），"" 表示空格
 var inventory_counts: Dictionary = {}
 var equipped_item := ""
 var hotbar_slots := HOTBAR_BASE   # 当前物品栏容量（5~9）
@@ -53,15 +61,23 @@ var current_region := ""
 var unlocked_endings: Array[String] = []
 var alarm_level := 0               # 0 绿 / 1 黄 / 2 红
 var random_breach_timer := 0.0
+var suspended := false             # 进入肉鸽模式时挂起收容模式的计时/污染逻辑
+
+# 彩蛋状态（不存档，重开/读档自动关闭）
+var konami_active := false
+var _konami_index := 0
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	randomize()
 	_load_item_db()
 	_reset_run_state()
 
 
 func _process(delta: float) -> void:
+	if suspended:
+		return
 	if dead:
 		return
 	play_time += delta
@@ -69,6 +85,47 @@ func _process(delta: float) -> void:
 		_tick_poison(delta)
 	_tick_timers(delta)
 	_tick_breaches(delta)
+
+
+# --- 彩蛋：↑↑↓↓←→←→BA ---
+
+func _input(event: InputEvent) -> void:
+	if suspended:
+		return
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	# 设置面板里如果有输入框在编辑，不要把方向键当成彩蛋序列
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit:
+		return
+	var code := key.keycode if key.keycode != KEY_NONE else key.physical_keycode
+	if code == KONAMI_CODE[_konami_index]:
+		_konami_index += 1
+		if _konami_index >= KONAMI_CODE.size():
+			_konami_index = 0
+			_toggle_konami()
+	elif code == KONAMI_CODE[0]:
+		_konami_index = 1
+	else:
+		_konami_index = 0
+
+
+func _toggle_konami() -> void:
+	konami_active = not konami_active
+	if konami_active:
+		max_hp = base_max_hp * KONAMI_HP_MULT
+		hp = max_hp
+		damage_multiplier = KONAMI_DAMAGE_MULT
+		AudioManager.play("levelup", 0, 1.0)
+		EventBus.emit_toast("✦ 彩蛋触发 ↑↑↓↓←→←→BA：生命 ×30，伤害 ×10 ✦")
+	else:
+		max_hp = base_max_hp
+		hp = minf(hp, max_hp)
+		damage_multiplier = 1.0
+		AudioManager.play("click", -4, 0.8)
+		EventBus.emit_toast("彩蛋已关闭：生命与伤害恢复原状")
+	EventBus.emit_hp_changed(hp, max_hp)
 
 
 func _tick_poison(delta: float) -> void:
@@ -116,6 +173,11 @@ func _tick_breaches(delta: float) -> void:
 
 
 func _reset_run_state() -> void:
+	konami_active = false
+	_konami_index = 0
+	damage_multiplier = 1.0
+	base_max_hp = DEFAULT_MAX_HP
+	max_hp = base_max_hp
 	hp = max_hp
 	contamination = 0.0
 	poison_dps = 0.0
@@ -126,14 +188,19 @@ func _reset_run_state() -> void:
 	immunity_time = 0.0
 	painkiller_time = 0.0
 	cognitive_immunity = false
+	armor_ratio = 1.0
+	flags.erase("helmet_wearing")
+	flags.erase("helmet_factor")
 	speed_multiplier = 1.0
 	dead = false
 	death_cause = ""
-	inventory.clear()
+	hotbar.clear()
 	backpack.clear()
 	inventory_counts.clear()
 	equipped_item = ""
 	hotbar_slots = HOTBAR_BASE
+	hotbar.resize(HOTBAR_BASE)
+	backpack.resize(BACKPACK_SIZE)
 	max_depth = 0
 	cards = {"d": false, "researcher": false, "mtf": false, "o5": false}
 	flags = {}
@@ -156,8 +223,9 @@ func damage(amount: float, cause := "不明") -> void:
 		return
 	if immunity_time > 0.0:
 		return
-	hp = maxf(hp - amount, 0.0)
-	EventBus.player_damaged.emit(amount, cause)
+	var final_amount := amount * clampf(armor_ratio, 0.05, 1.0)
+	hp = maxf(hp - final_amount, 0.0)
+	EventBus.player_damaged.emit(final_amount, cause)
 	EventBus.emit_hp_changed(hp, max_hp)
 	if hp <= 0.0:
 		kill(cause)
@@ -211,19 +279,61 @@ func hotbar_capacity() -> int:
 
 
 func hotbar_count() -> int:
-	return inventory.size()
+	var n := 0
+	for item_id in hotbar:
+		if item_id != "":
+			n += 1
+	return n
 
 
 func backpack_count() -> int:
-	return backpack.size()
+	var n := 0
+	for item_id in backpack:
+		if item_id != "":
+			n += 1
+	return n
 
 
 func hotbar_full() -> bool:
-	return inventory.size() >= hotbar_slots
+	return slot_find_empty(true) < 0
 
 
 func backpack_full() -> bool:
-	return backpack.size() >= BACKPACK_SIZE
+	return slot_find_empty(false) < 0
+
+
+func hotbar_item(index: int) -> String:
+	_ensure_slot_arrays()
+	if index < 0 or index >= hotbar.size():
+		return ""
+	return hotbar[index]
+
+
+func backpack_item(index: int) -> String:
+	_ensure_slot_arrays()
+	if index < 0 or index >= backpack.size():
+		return ""
+	return backpack[index]
+
+
+func slot_item(in_hotbar: bool, index: int) -> String:
+	return hotbar_item(index) if in_hotbar else backpack_item(index)
+
+
+func slot_find_empty(in_hotbar: bool) -> int:
+	_ensure_slot_arrays()
+	var slots: Array[String] = hotbar if in_hotbar else backpack
+	for i in slots.size():
+		if slots[i] == "":
+			return i
+	return -1
+
+
+func _ensure_slot_arrays() -> void:
+	if hotbar.size() != hotbar_slots:
+		hotbar.resize(hotbar_slots)
+	if backpack.size() != BACKPACK_SIZE:
+		backpack.resize(BACKPACK_SIZE)
 
 
 func enter_depth(region_id: String) -> void:
@@ -238,13 +348,16 @@ func enter_depth(region_id: String) -> void:
 	if target == hotbar_slots:
 		return
 	hotbar_slots = target
+	hotbar.resize(hotbar_slots)
+	backpack.resize(BACKPACK_SIZE)
 	EventBus.emit_toast("物品栏扩容至 %d 格（死亡后扩容失效）" % hotbar_slots)
 	EventBus.inventory_changed.emit()
 
 
 func item_container(item_id: String) -> String:
 	# 返回 "hotbar" / "backpack" / ""
-	if inventory.has(item_id):
+	_ensure_slot_arrays()
+	if hotbar.has(item_id):
 		return "hotbar"
 	if backpack.has(item_id):
 		return "backpack"
@@ -254,28 +367,25 @@ func item_container(item_id: String) -> String:
 func add_item(item_id: String, count := 1) -> bool:
 	if count <= 0 or item_definition(item_id).is_empty():
 		return false
+	_ensure_slot_arrays()
 	if item_count(item_id) > 0:
+		# 同一件物品只占一格，数量累加
 		inventory_counts[item_id] = item_count(item_id) + count
 		EventBus.inventory_changed.emit()
 		EventBus.item_picked.emit(item_id)
 		return true
 	var prefer_hotbar := is_hotbar_item(item_id)
-	var placed := false
-	if prefer_hotbar and not hotbar_full():
-		inventory.append(item_id)
-		placed = true
-	elif not prefer_hotbar and not backpack_full():
-		backpack.append(item_id)
-		placed = true
-	elif not hotbar_full():
-		# 首选的容器满了，自动落到另一个容器
-		inventory.append(item_id)
-		placed = true
-	elif not backpack_full():
-		backpack.append(item_id)
-		placed = true
-	if not placed:
+	var index := slot_find_empty(prefer_hotbar)
+	if index < 0:
+		# 首选容器满了，自动落到另一个容器
+		prefer_hotbar = not prefer_hotbar
+		index = slot_find_empty(prefer_hotbar)
+	if index < 0:
 		return false
+	if prefer_hotbar:
+		hotbar[index] = item_id
+	else:
+		backpack[index] = item_id
 	inventory_counts[item_id] = count
 	EventBus.inventory_changed.emit()
 	EventBus.item_picked.emit(item_id)
@@ -288,8 +398,7 @@ func remove_item(item_id: String, count := 1) -> bool:
 	var left := item_count(item_id) - count
 	if left <= 0:
 		inventory_counts.erase(item_id)
-		inventory.erase(item_id)
-		backpack.erase(item_id)
+		_erase_slot(item_id)
 		if equipped_item == item_id:
 			equipped_item = ""
 	else:
@@ -298,43 +407,111 @@ func remove_item(item_id: String, count := 1) -> bool:
 	return true
 
 
-func place_item(item_id: String, count: int, to_hotbar: bool) -> bool:
-	# 鼠标拾起后放到指定容器（物品已从原容器取出）；目标满了返回 false
+func _erase_slot(item_id: String) -> void:
+	_ensure_slot_arrays()
+	for i in hotbar.size():
+		if hotbar[i] == item_id:
+			hotbar[i] = ""
+	for i in backpack.size():
+		if backpack[i] == item_id:
+			backpack[i] = ""
+
+
+func _restore_item(item_id: String, count: int) -> void:
+	# 读档时按分类把物品放回第一个空格，不触发信号
+	if item_definition(item_id).is_empty() or count <= 0:
+		return
+	if item_count(item_id) > 0:
+		inventory_counts[item_id] = item_count(item_id) + count
+		return
+	var prefer := is_hotbar_item(item_id)
+	var index := slot_find_empty(prefer)
+	if index < 0:
+		prefer = not prefer
+		index = slot_find_empty(prefer)
+	if index < 0:
+		return
+	if prefer:
+		hotbar[index] = item_id
+	else:
+		backpack[index] = item_id
+	inventory_counts[item_id] = count
+
+
+func place_item(item_id: String, count: int, to_hotbar: bool, index := -1) -> bool:
+	# 把手上的物品放进指定格的槽位（index = -1 时找第一个空格）
 	if item_id == "" or count <= 0:
 		return false
+	_ensure_slot_arrays()
 	if item_count(item_id) > 0:
+		# 手上物品与已存在条目相同：合并
 		inventory_counts[item_id] = item_count(item_id) + count
 		EventBus.inventory_changed.emit()
 		return true
+	var target := index
+	if target < 0 or target >= (hotbar_slots if to_hotbar else BACKPACK_SIZE):
+		target = slot_find_empty(to_hotbar)
+		if target < 0:
+			return false
+	var current := slot_item(to_hotbar, target)
+	if current != "":
+		return false
 	if to_hotbar:
-		if hotbar_full():
-			return false
-		inventory.append(item_id)
+		hotbar[target] = item_id
 	else:
-		if backpack_full():
-			return false
-		backpack.append(item_id)
+		backpack[target] = item_id
 	inventory_counts[item_id] = count
 	EventBus.inventory_changed.emit()
 	return true
 
 
+func exchange_slot(item_id: String, count: int, to_hotbar: bool, index: int) -> Dictionary:
+	# 将手上物品放进指定格；若该格已有别的物品则交换，返回被换出的物品
+	_ensure_slot_arrays()
+	var result := {"ok": false, "displaced": "", "displaced_count": 0}
+	if item_id == "" or count <= 0:
+		return result
+	if index < 0 or index >= (hotbar_slots if to_hotbar else BACKPACK_SIZE):
+		return result
+	var current := slot_item(to_hotbar, index)
+	if current == "":
+		if place_item(item_id, count, to_hotbar, index):
+			result["ok"] = true
+		return result
+	if current == item_id:
+		if place_item(item_id, count, to_hotbar, index):
+			result["ok"] = true
+		return result
+	# 交换：取出原物品，放入手上的物品
+	var old_count := item_count(current)
+	inventory_counts.erase(current)
+	if to_hotbar:
+		hotbar[index] = item_id
+	else:
+		backpack[index] = item_id
+	inventory_counts[item_id] = count
+	EventBus.inventory_changed.emit()
+	result["ok"] = true
+	result["displaced"] = current
+	result["displaced_count"] = old_count
+	return result
+
+
 func move_item(item_id: String, to_hotbar: bool) -> bool:
-	# 玩家手动在物品栏与背包之间搬运
+	# 玩家手动在物品栏与背包之间搬运（放到目标容器的第一个空格）
 	if not has_item(item_id):
 		return false
-	if to_hotbar == inventory.has(item_id):
+	_ensure_slot_arrays()
+	if to_hotbar == hotbar.has(item_id):
 		return true
+	var index := slot_find_empty(to_hotbar)
+	if index < 0:
+		return false
+	_erase_slot(item_id)
 	if to_hotbar:
-		if hotbar_full():
-			return false
-		backpack.erase(item_id)
-		inventory.append(item_id)
+		hotbar[index] = item_id
 	else:
-		if backpack_full():
-			return false
-		inventory.erase(item_id)
-		backpack.append(item_id)
+		backpack[index] = item_id
 	EventBus.inventory_changed.emit()
 	return true
 
@@ -362,18 +539,25 @@ func drop_random_item() -> String:
 
 func _shrink_hotbar_on_death() -> void:
 	# 死亡后扩容失效：物品栏回到 5 格，扩容部分的物品转入背包（背包满则留在物品栏避免丢失）
+	_ensure_slot_arrays()
 	var overflow: Array[String] = []
-	while inventory.size() > HOTBAR_BASE:
-		var item_id: String = inventory[inventory.size() - 1]
-		inventory.remove_at(inventory.size() - 1)
-		overflow.append(item_id)
+	var i := hotbar.size() - 1
+	while i >= HOTBAR_BASE:
+		if hotbar[i] != "":
+			overflow.append(hotbar[i])
+			hotbar[i] = ""
+		i -= 1
+	hotbar.resize(HOTBAR_BASE)
 	hotbar_slots = HOTBAR_BASE
 	max_depth = 0
 	for item_id in overflow:
-		if backpack.size() < BACKPACK_SIZE:
-			backpack.append(item_id)
+		var index := slot_find_empty(false)
+		if index >= 0:
+			backpack[index] = item_id
 		else:
-			inventory.append(item_id)
+			var free_hotbar := slot_find_empty(true)
+			if free_hotbar >= 0:
+				hotbar[free_hotbar] = item_id
 	if not overflow.is_empty():
 		EventBus.emit_toast("物品栏扩容失效，%d 件物品已转入背包" % overflow.size())
 	EventBus.inventory_changed.emit()
@@ -463,9 +647,9 @@ func save_game() -> bool:
 	var data := {
 		"version": SAVE_VERSION,
 		"hp": hp,
-		"max_hp": max_hp,
+		"max_hp": base_max_hp,
 		"contamination": contamination,
-		"inventory": inventory,
+		"hotbar": hotbar,
 		"backpack": backpack,
 		"inventory_counts": inventory_counts,
 		"hotbar_slots": hotbar_slots,
@@ -505,25 +689,39 @@ func load_game() -> bool:
 	var version := int(data.get("version", 0))
 	if version < 1 or version > SAVE_VERSION:
 		return false
-	hp = float(data.get("hp", max_hp))
-	max_hp = float(data.get("max_hp", DEFAULT_MAX_HP))
+	base_max_hp = float(data.get("max_hp", DEFAULT_MAX_HP))
+	max_hp = base_max_hp * (KONAMI_HP_MULT if konami_active else 1.0)
+	hp = minf(float(data.get("hp", max_hp)), max_hp)
 	contamination = float(data.get("contamination", 0.0))
-	inventory.clear()
+	hotbar.clear()
 	backpack.clear()
 	inventory_counts.clear()
-	if version == 1:
-		# 旧存档只有单栏 inventory：按新规则拆分到物品栏/背包
+	hotbar_slots = clampi(int(data.get("hotbar_slots", HOTBAR_BASE)), HOTBAR_BASE, HOTBAR_MAX)
+	hotbar.resize(hotbar_slots)
+	backpack.resize(BACKPACK_SIZE)
+	if version >= 3:
+		# v3：固定槽位存档，直接还原每个格子
+		var saved_hotbar: Array = data.get("hotbar", [])
+		for i in mini(saved_hotbar.size(), hotbar.size()):
+			hotbar[i] = str(saved_hotbar[i])
+		var saved_backpack: Array = data.get("backpack", [])
+		for i in mini(saved_backpack.size(), backpack.size()):
+			backpack[i] = str(saved_backpack[i])
+		inventory_counts = data.get("inventory_counts", {})
+	elif version == 2:
+		# v2：紧凑数组，按分类重新填入固定槽位
+		var saved_counts: Dictionary = data.get("inventory_counts", {})
+		for item_id in data.get("inventory", []):
+			_restore_item(str(item_id), int(saved_counts.get(str(item_id), 1)))
+		for item_id in data.get("backpack", []):
+			_restore_item(str(item_id), int(saved_counts.get(str(item_id), 1)))
+	else:
+		# v1：只有单栏 inventory
 		var old_counts: Dictionary = data.get("inventory_counts", {})
 		for item_id in data.get("inventory", []):
-			var n := int(old_counts.get(str(item_id), 1))
-			add_item(str(item_id), maxi(n, 1))
-	else:
-		inventory.assign(data.get("inventory", []))
-		backpack.assign(data.get("backpack", []))
-		inventory_counts = data.get("inventory_counts", {})
-	hotbar_slots = clampi(int(data.get("hotbar_slots", HOTBAR_BASE)), HOTBAR_BASE, HOTBAR_MAX)
-	max_depth = int(data.get("max_depth", 0))
+			_restore_item(str(item_id), int(old_counts.get(str(item_id), 1)))
 	equipped_item = str(data.get("equipped_item", ""))
+	max_depth = int(data.get("max_depth", 0))
 	cards = data.get("cards", cards)
 	flags = data.get("flags", {})
 	region_states = data.get("region_states", region_states)

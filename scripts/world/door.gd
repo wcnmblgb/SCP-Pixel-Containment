@@ -72,11 +72,23 @@ func interact(_player: Node) -> void:
 		AudioManager.play("click", -10)
 		EventBus.emit_toast("O5 电梯未供能，先修复地下发电机")
 		return
+	if to_region != "" and bool(GameState.flags.get("breach_active", false)):
+		AudioManager.play("click", -10)
+		EventBus.emit_toast("收容失效尚未解决：走廊封锁闸门已落下")
+		return
 	# 红警报时研究员级门自动锁死
 	if level == "researcher" and int(GameState.region_state(region_id).get("alarm", 0)) == 2:
 		AudioManager.play("click", -10)
 		EventBus.emit_toast("红色警报：该门已自动锁死")
 		return
+	_open()
+
+
+func force_open() -> void:
+	## 收容失效：门禁被强制解除，门直接打开（不受权限与警报限制）
+	if open:
+		return
+	level = ""
 	_open()
 
 

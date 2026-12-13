@@ -80,6 +80,9 @@ func _move(delta: float) -> void:
 		move_and_slide()
 		return
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var joy := Settings.get_joystick_vector()
+	if joy.length() > 0.08:
+		input_dir = joy
 	var speed := (VENT_SPEED if in_vent else SPEED) * GameState.speed_multiplier
 	velocity = input_dir * speed
 	move_and_slide()
@@ -99,12 +102,18 @@ func _move(delta: float) -> void:
 
 
 func _update_shake(delta: float) -> void:
+	var shake := Vector2.ZERO
 	if _shake > 0.0:
 		_shake = maxf(_shake - delta, 0.0)
 		var amp := 3.0 * (_shake / 0.25)
-		_camera.offset = Vector2(randf_range(-amp, amp), randf_range(-amp, amp))
-	elif _camera.offset != Vector2.ZERO:
-		_camera.offset = Vector2.ZERO
+		shake = Vector2(randf_range(-amp, amp), randf_range(-amp, amp))
+	# 鼠标灵敏度 = 镜头随准星前探的距离（0.4~2.0）
+	var look := Vector2.ZERO
+	var sens := Settings.mouse_sensitivity
+	if sens > 1.001 and not Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var mouse_dir := get_global_mouse_position() - global_position
+		look = (mouse_dir * 0.16 * (sens - 1.0)).limit_length(56.0)
+	_camera.offset = shake + look
 
 
 func _on_player_damaged(_amount: float, _cause: String) -> void:
@@ -151,12 +160,19 @@ func _handle_actions() -> void:
 
 
 func _drop_first_item() -> void:
-	# Q：丢弃物品栏第 1 件；物品栏空时丢背包第 1 件
+	# Q：丢弃物品栏第一个非空格；物品栏空时丢背包第一个非空格
 	var item_id := ""
-	if not GameState.inventory.is_empty():
-		item_id = GameState.inventory[0]
-	elif not GameState.backpack.is_empty():
-		item_id = GameState.backpack[0]
+	for i in GameState.hotbar_capacity():
+		var id := GameState.hotbar_item(i)
+		if id != "":
+			item_id = id
+			break
+	if item_id == "":
+		for i in GameState.BACKPACK_SIZE:
+			var id := GameState.backpack_item(i)
+			if id != "":
+				item_id = id
+				break
 	if item_id == "":
 		EventBus.emit_toast("没有可丢弃的物品")
 		return
@@ -197,7 +213,7 @@ func _on_attack_body_entered(body: Node2D) -> void:
 	if not _attacking:
 		return
 	if body.has_method("take_damage"):
-		body.take_damage(GameState.MELEE_DAMAGE, "melee", aim_dir)
+		body.take_damage(GameState.MELEE_DAMAGE * GameState.damage_multiplier, "melee", aim_dir)
 
 
 func _on_interact_area_entered(area: Area2D) -> void:
@@ -211,9 +227,11 @@ func _on_interact_area_exited(area: Area2D) -> void:
 
 
 func _use_slot(slot: int) -> void:
-	if slot < 0 or slot >= GameState.inventory.size():
+	if slot < 0 or slot >= GameState.hotbar_capacity():
 		return
-	var item_id: String = GameState.inventory[slot]
+	var item_id := GameState.hotbar_item(slot)
+	if item_id == "":
+		return
 	var result := ItemUse.use(item_id, self)
 	EventBus.item_used.emit(item_id, result.get("ok", false), str(result.get("message", "")))
 	if not bool(result.get("ok", false)):

@@ -23,6 +23,9 @@ config/icon="res://icon.svg"
 EventBus="*res://autoload/event_bus.gd"
 GameState="*res://autoload/game_state.gd"
 AudioManager="*res://autoload/audio_manager.gd"
+Settings="*res://autoload/settings.gd"
+RogueState="*res://rogue/scripts/autoload/game_state.gd"
+RogueAudio="*res://rogue/scripts/autoload/audio_manager.gd"
 
 [display]
 

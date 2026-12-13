@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rogue/scripts/projectiles/witch_potion.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/textures/items/splash_potion_poison.png" id="2_tex"]
+
+[node name="WitchPotion" type="Node2D"]
+z_index = -2
+script = ExtResource("1_script")
+
+[node name="BottleSprite" type="Sprite2D" parent="."]
+z_index = 14
+texture_filter = 1
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("2_tex")

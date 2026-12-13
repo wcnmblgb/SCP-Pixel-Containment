@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/seal_gate.gd" id="1_gate"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gate"]
+size = Vector2(16, 48)
+
+[node name="SealGate" type="Node2D"]
+script = ExtResource("1_gate")
+
+[node name="Segments" type="Node2D" parent="."]
+
+[node name="Blocker" type="StaticBody2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Blocker"]
+shape = SubResource("RectangleShape2D_gate")
+
+[node name="Warn" type="ColorRect" parent="."]
+offset_left = -8.0
+offset_top = -24.0
+offset_right = 8.0
+offset_bottom = -21.0
+color = Color(0.9, 0.2, 0.2, 0.85)

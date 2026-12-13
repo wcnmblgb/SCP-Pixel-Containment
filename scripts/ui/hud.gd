@@ -39,6 +39,11 @@ var _held_from_hotbar := true
 var _press_hotbar := true
 var _press_index := 0
 var _held_icon: TextureRect
+var _boss_layer: VBoxContainer
+var _boss_name: Label
+var _boss_bar: ProgressBar
+var _boss_hint: Label
+var _settings_panel: CanvasLayer
 
 
 func _ready() -> void:
@@ -49,6 +54,10 @@ func _ready() -> void:
 	_refresh_hp(GameState.hp, GameState.max_hp)
 	_refresh_contamination(GameState.contamination)
 	_refresh_hotbar()
+	# 触屏虚拟摇杆与按键（可在设置里开启/调整位置）
+	var touch := preload("res://scripts/ui/touch_controls.gd").new()
+	touch.name = "TouchControls"
+	add_child(touch)
 
 
 func _panel_style(bg: Color, border: Color, radius := 8) -> StyleBoxFlat:
@@ -188,6 +197,61 @@ func _build() -> void:
 	_build_death_screen(root)
 	_build_pause_screen(root)
 	_build_inventory_screen(root)
+	_build_boss_bar(root)
+
+
+func _build_boss_bar(root: Control) -> void:
+	# 收容失效 Boss 血条：顶部居中
+	_boss_layer = VBoxContainer.new()
+	_boss_layer.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_boss_layer.position = Vector2(-230, 62)
+	_boss_layer.custom_minimum_size = Vector2(460, 0)
+	_boss_layer.add_theme_constant_override("separation", 2)
+	_boss_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_layer.visible = false
+	root.add_child(_boss_layer)
+
+	_boss_name = _label("收容失效", 16, Color("#FF7A7A"))
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_layer.add_child(_boss_name)
+
+	_boss_bar = _bar(Color("#F2545B"), 100.0)
+	_boss_bar.custom_minimum_size = Vector2(460, 16)
+	_boss_layer.add_child(_boss_bar)
+
+	_boss_hint = _label("击败它，封锁闸门才会开启", 11, Color(0.85, 0.88, 0.92))
+	_boss_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_layer.add_child(_boss_hint)
+
+
+func _on_breach_started(_region_id: String, _cid: String, display_name: String, max_hp: float) -> void:
+	if _boss_layer == null:
+		return
+	_boss_layer.visible = true
+	_boss_layer.modulate.a = 1.0
+	_boss_name.text = "收容失效：" + display_name
+	_boss_bar.max_value = maxf(max_hp, 1.0)
+	_boss_bar.value = max_hp
+	_boss_hint.text = "击败它，封锁闸门才会开启"
+
+
+func _on_breach_hp_changed(_region_id: String, _cid: String, hp: float, max_hp: float) -> void:
+	if _boss_layer == null or not _boss_layer.visible:
+		return
+	_boss_bar.max_value = maxf(max_hp, 1.0)
+	_boss_bar.value = maxf(hp, 0.0)
+
+
+func _on_breach_cleared(_region_id: String, _cid: String, display_name: String) -> void:
+	if _boss_layer == null:
+		return
+	_boss_name.text = "已重新收容：" + display_name
+	_boss_hint.text = "封锁闸门开启"
+	_boss_bar.value = 0.0
+	var tween := create_tween()
+	tween.tween_interval(1.2)
+	tween.tween_property(_boss_layer, "modulate:a", 0.0, 0.4)
+	tween.tween_callback(func() -> void: _boss_layer.visible = false)
 
 
 func _build_hit_flash(root: Control) -> void:
@@ -275,11 +339,26 @@ func _build_pause_screen(root: Control) -> void:
 	resume.pressed.connect(_toggle_pause)
 	vbox.add_child(resume)
 
+	var settings_button := Button.new()
+	settings_button.text = "设置（声音 / 灵敏度 / 按键）"
+	settings_button.custom_minimum_size = Vector2(240, 42)
+	settings_button.pressed.connect(_open_settings)
+	vbox.add_child(settings_button)
+
 	var quit := Button.new()
 	quit.text = "返回主菜单"
 	quit.custom_minimum_size = Vector2(240, 42)
 	quit.pressed.connect(_return_to_menu)
 	vbox.add_child(quit)
+
+
+func _open_settings() -> void:
+	if _settings_panel != null and is_instance_valid(_settings_panel):
+		_settings_panel.open()
+		return
+	_settings_panel = preload("res://scripts/ui/settings_panel.gd").new()
+	add_child(_settings_panel)
+	_settings_panel.open()
 
 
 func _connect_signals() -> void:
@@ -295,6 +374,9 @@ func _connect_signals() -> void:
 	EventBus.inventory_changed.connect(_refresh_hotbar)
 	EventBus.player_damaged.connect(_on_player_damaged)
 	EventBus.player_died.connect(_on_player_died)
+	EventBus.breach_started.connect(_on_breach_started)
+	EventBus.breach_hp_changed.connect(_on_breach_hp_changed)
+	EventBus.breach_cleared.connect(_on_breach_cleared)
 
 
 func _refresh_hp(value: float, max_value: float) -> void:
@@ -401,19 +483,22 @@ func _refresh_hotbar() -> void:
 		icon.custom_minimum_size = Vector2(30, 30)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		if i < GameState.inventory.size():
-			var item_id: String = GameState.inventory[i]
-			var def := GameState.item_definition(item_id)
-			var icon_path := str(def.get("icon", ""))
-			if icon_path != "" and ResourceLoader.exists(icon_path):
-				icon.texture = load(icon_path) as Texture2D
-			icon.modulate = Color(str(def.get("tint", "#ffffff")))
-			box.add_child(icon)
-			var name_label := _label("%s x%d" % [str(def.get("name", "")), GameState.item_count(item_id)], 9, Color(0.85, 0.9, 0.95))
-			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			name_label.clip_text = true
-			name_label.custom_minimum_size = Vector2(54, 0)
-			box.add_child(name_label)
+		if i < GameState.hotbar_capacity():
+			var item_id := GameState.hotbar_item(i)
+			if item_id == "":
+				box.add_child(icon)
+			else:
+				var def := GameState.item_definition(item_id)
+				var icon_path := str(def.get("icon", ""))
+				if icon_path != "" and ResourceLoader.exists(icon_path):
+					icon.texture = load(icon_path) as Texture2D
+				icon.modulate = Color(str(def.get("tint", "#ffffff")))
+				box.add_child(icon)
+				var name_label := _label("%s x%d" % [str(def.get("name", "")), GameState.item_count(item_id)], 9, Color(0.85, 0.9, 0.95))
+				name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				name_label.clip_text = true
+				name_label.custom_minimum_size = Vector2(54, 0)
+				box.add_child(name_label)
 		else:
 			box.add_child(icon)
 		var key_label := _label(str(i + 1), 11, ACCENT)
@@ -669,13 +754,13 @@ func _refresh_inventory_panel() -> void:
 		_inv_hotbar_box.remove_child(child)
 		child.queue_free()
 	for i in GameState.hotbar_capacity():
-		var item_id := GameState.inventory[i] if i < GameState.inventory.size() else ""
+		var item_id := GameState.hotbar_item(i)
 		_inv_hotbar_box.add_child(_make_slot(item_id, true, i))
 	for child in _inv_backpack_grid.get_children():
 		_inv_backpack_grid.remove_child(child)
 		child.queue_free()
 	for i in GameState.BACKPACK_SIZE:
-		var item_id := GameState.backpack[i] if i < GameState.backpack.size() else ""
+		var item_id := GameState.backpack_item(i)
 		_inv_backpack_grid.add_child(_make_slot(item_id, false, i))
 
 
@@ -689,34 +774,50 @@ func _on_slot_pressed(item_id: String, in_hotbar: bool, slot_index: int) -> void
 	if _held_item == "":
 		if item_id == "" or GameState.item_count(item_id) <= 0:
 			return
-		# 拾起：立即从容器取出，原格变空，图标跟随鼠标
+		# 拾起：立即从原格子取出，原格变空，图标跟随鼠标
 		_held_count = GameState.item_count(item_id)
 		_held_from_hotbar = in_hotbar
 		_press_hotbar = in_hotbar
 		_press_index = slot_index
 		GameState.remove_item(item_id, _held_count)
 		_show_held_icon(item_id)
+		_refresh_inventory_panel()
 		_show_message("已拾起 %d 个「%s」，点击目标格放下（点回原格=放回）" % [_held_count, str(GameState.item_definition(item_id).get("name", item_id))], Color(0.75, 0.85, 0.95))
 		return
-	# 放下到点击的容器
-	if GameState.place_item(_held_item, _held_count, in_hotbar):
-		_show_message("已放入" + ("物品栏" if in_hotbar else "背包"), ACCENT)
-		_clear_held(false)
+	# 放下到点击的那个格子：空=放入，同种=叠加，不同=交换（不会自动跳到别的空格）
+	var result := GameState.exchange_slot(_held_item, _held_count, in_hotbar, slot_index)
+	if not bool(result.get("ok", false)):
+		_show_message("这个格子无法放入", WARN)
+		return
+	var displaced := str(result.get("displaced", ""))
+	var displaced_count := int(result.get("displaced_count", 0))
+	if displaced != "" and displaced_count > 0:
+		var old_name := str(GameState.item_definition(_held_item).get("name", _held_item))
+		var new_name := str(GameState.item_definition(displaced).get("name", displaced))
+		_held_count = displaced_count
+		_show_held_icon(displaced)
+		_refresh_inventory_panel()
+		_show_message("已交换：「%s」放进了格子，「%s」现在在你手上" % [old_name, new_name], ACCENT)
 	else:
-		_show_message(("物品栏" if in_hotbar else "背包") + "已满，物品已放回原处", WARN)
-		_cancel_held()
+		_clear_held(false)
+		_refresh_inventory_panel()
+		_show_message("已放入" + ("物品栏" if in_hotbar else "背包"), ACCENT)
 
 
 func _cancel_held() -> void:
 	if _held_item != "" and _held_count > 0:
-		GameState.place_item(_held_item, _held_count, _held_from_hotbar)
+		GameState.place_item(_held_item, _held_count, _held_from_hotbar, _press_index)
 	_clear_held(false)
+	_refresh_inventory_panel()
 	_show_message("已放回原处", Color(0.75, 0.85, 0.95))
 
 
 func _show_held_icon(item_id: String) -> void:
 	if _inventory_layer == null:
 		return
+	if _held_icon != null and is_instance_valid(_held_icon):
+		_held_icon.queue_free()
+		_held_icon = null
 	var def := GameState.item_definition(item_id)
 	var icon := TextureRect.new()
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -736,7 +837,9 @@ func _show_held_icon(item_id: String) -> void:
 
 func _clear_held(return_item := false) -> void:
 	if return_item and _held_item != "" and _held_count > 0:
-		GameState.place_item(_held_item, _held_count, _held_from_hotbar)
+		# 优先放回原位；原位被占则放进第一个空格
+		if not GameState.place_item(_held_item, _held_count, _held_from_hotbar, _press_index):
+			GameState.place_item(_held_item, _held_count, _held_from_hotbar)
 	_held_item = ""
 	_held_count = 0
 	if _held_icon != null and is_instance_valid(_held_icon):

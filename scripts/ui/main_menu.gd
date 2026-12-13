@@ -7,6 +7,9 @@ const DANGER := Color("#F2545B")
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = false
+	GameState.suspended = false
+	Settings.apply_audio()
 	_build()
 
 
@@ -91,6 +94,14 @@ func _build() -> void:
 	continue_button.pressed.connect(_on_continue)
 	column.add_child(continue_button)
 
+	var rogue_button := _button("肉鸽模式：我的世界幸存者")
+	rogue_button.pressed.connect(_on_rogue)
+	column.add_child(rogue_button)
+
+	var settings_button := _button("设置")
+	settings_button.pressed.connect(_on_settings)
+	column.add_child(settings_button)
+
 	var quit_button := _button("退出")
 	quit_button.pressed.connect(func() -> void: get_tree().quit())
 	column.add_child(quit_button)
@@ -116,3 +127,18 @@ func _on_continue() -> void:
 		return
 	AudioManager.play("click", -4)
 	get_tree().change_scene_to_file("res://scenes/game/game.tscn")
+
+
+func _on_settings() -> void:
+	AudioManager.play("click", -6)
+	var panel := preload("res://scripts/ui/settings_panel.gd").new()
+	add_child(panel)
+	panel.open()
+
+
+func _on_rogue() -> void:
+	# 进入肉鸽模式：暂停收容模式的收容强度/污染逻辑，避免与肉鸽局内状态互相干扰
+	AudioManager.play("click", -4)
+	GameState.suspended = true
+	RogueAudio.activate()
+	get_tree().change_scene_to_file("res://rogue/scenes/ui/main_menu.tscn")

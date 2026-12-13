@@ -1,0 +1,35 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://rogue/scripts/enemies/enderman.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/textures/entities/enderman_sheet.png" id="2_tex"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_enderman"]
+radius = 6.5
+
+[node name="Enderman" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+motion_mode = 1
+script = ExtResource("1_script")
+max_hp = 115
+move_speed = 62.0
+contact_damage = 5
+xp_drop = 8
+hurt_sound = "enderman_hurt"
+death_sound = "enderman_death"
+
+[node name="Shadow" type="ColorRect" parent="."]
+offset_left = -6.0
+offset_top = 11.0
+offset_right = 6.0
+offset_bottom = 14.0
+color = Color(0, 0, 0, 0.38)
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_tex")
+hframes = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 4)
+shape = SubResource("CircleShape2D_enderman")

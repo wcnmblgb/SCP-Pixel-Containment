@@ -1,0 +1,252 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://rogue/scripts/ui/main_menu.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/textures/blocks/dirt.png" id="2_dirt"]
+[ext_resource type="Texture2D" path="res://assets/textures/entities/steve_sheet.png" id="3_steve"]
+[ext_resource type="Texture2D" path="res://assets/textures/items/wooden_sword.png" id="4_sword"]
+[ext_resource type="Texture2D" path="res://assets/textures/items/bow_standby.png" id="5_bow"]
+[ext_resource type="Texture2D" path="res://assets/textures/entities/creeper_sheet.png" id="6_creeper"]
+[ext_resource type="Texture2D" path="res://assets/textures/entities/alex_sheet.png" id="7_alex"]
+[ext_resource type="Texture2D" path="res://assets/textures/entities/ari_sheet.png" id="8_ari"]
+[ext_resource type="Texture2D" path="res://assets/textures/items/diamond.png" id="9_dia"]
+[ext_resource type="PackedScene" path="res://rogue/scenes/ui/shop_panel.tscn" id="10_shop"]
+[ext_resource type="PackedScene" path="res://rogue/scenes/ui/settings_panel.tscn" id="11_settings"]
+[ext_resource type="Texture2D" path="res://assets/textures/entities/efe_sheet.png" id="12_efe"]
+[ext_resource type="Texture2D" path="res://assets/textures/items/anvil.png" id="14_anvil"]
+[ext_resource type="Texture2D" path="res://assets/textures/items/netherite_sword.png" id="15_netherite_sword"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_steve"]
+atlas = ExtResource("3_steve")
+region = Rect2(0, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_alex"]
+atlas = ExtResource("7_alex")
+region = Rect2(0, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ari"]
+atlas = ExtResource("8_ari")
+region = Rect2(0, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_efe"]
+atlas = ExtResource("12_efe")
+region = Rect2(0, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_creeper"]
+atlas = ExtResource("6_creeper")
+region = Rect2(0, 0, 24, 24)
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="DirtBg" type="TextureRect" parent="."]
+modulate = Color(0.32, 0.32, 0.34, 1)
+texture_filter = 1
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.35
+anchor_bottom = 0.35
+scale = Vector2(3, 3)
+texture = ExtResource("2_dirt")
+stretch_mode = 1
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -220.0
+offset_top = 18.0
+offset_right = -24.0
+offset_bottom = 52.0
+grow_horizontal = 0
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="DiaIcon" type="TextureRect" parent="TopBar"]
+texture_filter = 1
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("9_dia")
+stretch_mode = 5
+
+[node name="DiamondsLabel" type="Label" parent="TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "0 钻石"
+
+[node name="CenterBox" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="CenterBox"]
+custom_minimum_size = Vector2(780, 450)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="CenterBox/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="PreviewRow" type="HBoxContainer" parent="CenterBox/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="SwordIcon" type="TextureRect" parent="CenterBox/Panel/VBox/PreviewRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+texture = ExtResource("4_sword")
+stretch_mode = 5
+
+[node name="SteveIcon" type="TextureRect" parent="CenterBox/Panel/VBox/PreviewRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = SubResource("AtlasTexture_steve")
+stretch_mode = 5
+
+[node name="AlexIcon" type="TextureRect" parent="CenterBox/Panel/VBox/PreviewRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = SubResource("AtlasTexture_alex")
+stretch_mode = 5
+
+[node name="AriIcon" type="TextureRect" parent="CenterBox/Panel/VBox/PreviewRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = SubResource("AtlasTexture_ari")
+stretch_mode = 5
+
+[node name="EfeIcon" type="TextureRect" parent="CenterBox/Panel/VBox/PreviewRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = SubResource("AtlasTexture_efe")
+stretch_mode = 5
+
+[node name="BowIcon" type="TextureRect" parent="CenterBox/Panel/VBox/PreviewRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+texture = ExtResource("5_bow")
+stretch_mode = 5
+
+[node name="CreeperIcon" type="TextureRect" parent="CenterBox/Panel/VBox/PreviewRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+texture = SubResource("AtlasTexture_creeper")
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="CenterBox/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.96, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 48
+text = "我的世界 幸存者"
+horizontal_alignment = 1
+
+[node name="SubTitle" type="Label" parent="CenterBox/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 18
+text = "标准模式 20 分钟完整 MC 昼夜，击败凋灵（通关 +5 钻石）"
+horizontal_alignment = 1
+
+[node name="ModeRow" type="HBoxContainer" parent="CenterBox/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="NormalModeBtn" type="Button" parent="CenterBox/Panel/VBox/ModeRow"]
+custom_minimum_size = Vector2(235, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "✓ 标准模式（20分钟昼夜）"
+
+[node name="FastModeBtn" type="Button" parent="CenterBox/Panel/VBox/ModeRow"]
+custom_minimum_size = Vector2(235, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "快速模式（10分钟双倍速）"
+
+[node name="BtnRow" type="HBoxContainer" parent="CenterBox/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="StartButton" type="Button" parent="CenterBox/Panel/VBox/BtnRow"]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "开始生存"
+icon = ExtResource("15_netherite_sword")
+
+[node name="ShopButton" type="Button" parent="CenterBox/Panel/VBox/BtnRow"]
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "铁匠铺商店"
+icon = ExtResource("14_anvil")
+
+[node name="SettingsButton" type="Button" parent="CenterBox/Panel/VBox/BtnRow"]
+custom_minimum_size = Vector2(155, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "选项设置"
+
+[node name="QuitButton" type="Button" parent="CenterBox/Panel/VBox/BtnRow"]
+custom_minimum_size = Vector2(135, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "退出游戏"
+
+[node name="ExtraRow" type="HBoxContainer" parent="CenterBox/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="BackToScpButton" type="Button" parent="CenterBox/Panel/VBox/ExtraRow"]
+custom_minimum_size = Vector2(260, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "返回《SCP：像素收容》"
+
+[node name="VersionLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -36.0
+offset_right = 200.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.75, 0.78, 0.82, 0.85)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "v0.0.1"
+
+[node name="ShopPanel" parent="." instance=ExtResource("10_shop")]
+
+[node name="SettingsPanel" parent="." instance=ExtResource("11_settings")]

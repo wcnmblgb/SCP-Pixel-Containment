@@ -1,0 +1,51 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://rogue/scripts/enemies/witch.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/textures/entities/witch_sheet_survivors.png" id="2_tex"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_witch"]
+radius = 8.0
+
+[node name="Witch" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+motion_mode = 1
+script = ExtResource("1_script")
+max_hp = 3800
+move_speed = 42.0
+contact_damage = 5
+xp_drop = 22
+hurt_sound = "zombie_hurt"
+death_sound = "witch_death"
+is_elite = true
+drops_chest = true
+
+[node name="Shadow" type="ColorRect" parent="."]
+offset_left = -8.0
+offset_top = 15.0
+offset_right = 8.0
+offset_bottom = 18.0
+color = Color(0, 0, 0, 0.42)
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(1.25, 1.25)
+texture = ExtResource("2_tex")
+hframes = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 3)
+shape = SubResource("CircleShape2D_witch")
+
+[node name="EliteHpBar" type="Node2D" parent="."]
+position = Vector2(-11, -24)
+
+[node name="Bg" type="ColorRect" parent="EliteHpBar"]
+offset_right = 22.0
+offset_bottom = 3.0
+color = Color(0.12, 0.05, 0.05, 0.85)
+
+[node name="Fill" type="ColorRect" parent="EliteHpBar"]
+offset_right = 22.0
+offset_bottom = 3.0
+color = Color(0.85, 0.22, 0.95, 1)

@@ -32,12 +32,38 @@
 
 **验证记录**：headless 回归覆盖扩容 5→6→7→8→9 / 回浅区不缩 / 死亡收缩并转背包 / 点击拾起放下取消 / 012 只加一次污染 / 173 朝向判定；窗口截图在 `docs/verify/`（`inventory_panel.png`、`inventory_pickup.png`、`hotbar_expand.png`、`scp131_eye_pod.png`、`drop_pickup.png`、`hit_feedback.png`、`entity_hpbar.png`）。
 
+### 1.2 2026-12-13 大改版（本轮，10 项需求）
+
+| 需求 | 落地方式 | 验收 |
+| --- | --- | --- |
+| 净化水贴图错误 | `data/items.json` 指向的 `assets/textures/items/water.png` 根本不存在（唯一的水贴图在 `blocks/` 下）。用原版药水瓶 + 液体覆盖层合成出真正的 16x16 水瓶图标 | `docs/verify/new_inventory_slots.png` 背包第 1 格可见蓝色水瓶 |
+| 合成材料按稀有度改成铁锭→下界合金锭 | 新增 `tier` 字段与四档材料：`scrap_iron`(C 铁锭) → `alloy_ingot`(B 金锭) → `scp148_alloy`(A 钻石) → `netherite_alloy`(S 下界合金锭)；贴图直接从 MC 1.21.11 客户端 jar 提取 `iron/gold/diamond/netherite_ingot.png`。合成台改为 4 条稀有度配方菜单（3 铁→医疗包 / 3 金→钻石合金 / 3 钻石→遮断头盔 / 3 下界合金→下界合金头盔） | headless：铁锭×3 → 医疗包 +1、铁锭清零 |
+| 物品放入背包后自动跳到其他格子 | 根因是 `GameState` 用**紧凑数组**存容器：取走一件后全员前移，放置时 `append` 到末尾。改成**定长槽位数组**（`hotbar`/`backpack` 元素为 item_id 或 `""`），新增 `slot_item/slot_find_empty/place_item(index)/exchange_slot`；HUD 拖放改为“点哪个格子就进哪个格子”，空格放进、同种叠加、异种交换（手上换成被换出的物品）。存档升至 **v3**（保存槽位数组），v1/v2 存档自动迁移 | headless 12 项断言全过（放在第 8 格取走后不前移、交换后数量守恒、读档槽位一致） |
+| 每一关必须让玩家去打架 | 每层 5 个收容舱各有一道**封锁闸门**（`seal_gate.tscn`，3 格高铁门 + 红色警示条）挡在走廊上；不击败该舱实体闸门永不升起，出口在最后一道闸门之后，物理上无法跳过战斗 | headless：初始闸门关闭 → 靠近触发 → 击杀后 `gate.is_open == true`；玩家位置模拟穿过 |
+| 增加更多 SCP 实体 | 新增 6 个实体定义：`scp_682` 不灭孽蜥（再生 Tank）、`scp_457` 燃烧人（灼烧光环）、`scp_966` 无形潜伏者（周期隐身加速）、`scp_035` 笑面面具（召唤傀儡）、`scp_008` 僵尸疫病（孵化活尸群）、`scp_999` 挠痒怪（友善）；实体基类新增 Boss 行为机（dash/rage/corrode/plague/lure/regen/burn/stealth/possess/swarm 10 种） | headless：Boss 生成、`is_boss`、max_hp 覆盖均通过 |
+| 每层从左走到右、至少 5 个 SCP | 重写 `data/regions.json`（由 `_work/gen_regions.py` 生成）：56x17 长条地图，左边 `P` 出生点，中间 3 格高走廊，左右交替 5 个收容舱，右侧 `X` 出口门。每舱一个 `!` 触发区 + `G` 闸门 + `S` 实体锚点，全部写在 `containments` 数组里 | `docs/verify/new_dorm_corridor.png`（可见两道铁闸门）；headless 断言 `containment_defs.size() == 5` |
+| 靠近收容触发强制开门 + 单次 Boss + 封锁墙 | `breach_trigger.tscn`（Area2D mask=1）检测玩家 → `EventBus.breach_zone_entered` → `GameController._start_breach()`：`Door.force_open()` 无视门禁、生成 Boss、顶部 Boss 血条、广播；`active_breach` 保证同一时间只有一个；击杀 → `breach_cleared` → 闸门升起 + 标记 `breach_<region>_<cid>=cleared` 存档 | headless：触发、门开、Boss 血条事件、闸门开启、第二次触发可用 |
+| 设置：音量/灵敏度/按键绑定，各成一项，暂停可调 | 新增 autoload `Settings`（`autoload/settings.gd`，`user://settings.json`）+ `scripts/ui/settings_panel.gd`：主音量 / BGM / 音效三条滑块（走 Master、BGM、SFX 总线，暂停时依然实时生效）、鼠标灵敏度（镜头前探距离）、摇杆灵敏度、触屏开关、按键绑定（逐动作按钮，按下新键即绑定，Esc 取消）、恢复默认。主菜单和暂停菜单都有入口 | `docs/verify/new_settings_panel.png`；headless：音量写入、InputMap 重绑定生效 |
+| 手机虚拟摇杆与按键，可调位置 | `scripts/ui/touch_controls.gd`（HUD 内实例化，暂停/开背包时自动隐藏）：左下摇杆 + 攻击/交互/背包/丢弃/暂停按钮；设置里「编辑按键位置」进入编辑态（黄色边框 + 「拖动」提示 + 「保存布局」），位置归一化存进 `Settings.touch_layout`，可恢复默认 | `docs/verify/new_touch_controls.png`、`new_touch_editing.png` |
+| 新增肉鸽模式 | 把 `Webbear0/Minecraft-Survivors`（Godot 4.7，60 脚本/35 场景）整体并入 `res://rogue/`，autoload 重命名为 `RogueState`/`RogueAudio`（避免与 `GameState`/`AudioManager` 冲突），资源增量合并进 `assets/`（不覆盖已有 SCP 贴图）。主菜单新增「肉鸽模式：我的世界幸存者」；肉鸽主菜单新增「返回《SCP：像素收容》」。进入肉鸽时 `GameState.suspended = true` 挂起收容模式的计时/污染/收容逻辑，**局外钻石/铁匠铺进度只存在于 `RogueState`，不会流入剧情模式** | `docs/verify/new_rogue_menu.png`；headless：`game_world.tscn` 实例化并跑 180 帧无报错，敌人生成正常 |
+
+### 1.3 2026-12-13 收尾（P0 复验 + 肉鸽触屏 + 彩蛋）
+
+| 事项 | 结论 / 落点 | 验收 |
+| --- | --- | --- |
+| P0-1 关卡推进末段复验 | **通过**。上一轮"卡死"不是游戏 bug，是 `_work/smoke.gd` 自己的问题：① `Entities` 下还有伤害飘字节点，测试把 `get_child(0)` 当 Boss 调 `take_damage` 直接抛错，协程中断后进程永不退出（日志停在 `only one breach at a time`）；② 出口门开门后有 0.22 秒**真实计时器**再切区，原来只等 30 帧（headless 帧比真实时间快）所以误判失败 | `FAILURES=[]`：单次互斥、连清 5 舱、最后闸门开启、出口门切到轻收容区全过 |
+| P0-2 肉鸽全流程验收 | **通过**。新增 `_work/rogue_flow.gd`：角色选择（4 张卡）→ 点开始切 `game_world` → 出怪 → 升级三选一（暂停/3 卡/选择后恢复）→ 宝箱收下 → 暂停面板 + 局内设置开关 → 胜利结算（标题/统计/钻石）→ 结算返回肉鸽主菜单 | `_work/rogue_flow.gd` 全绿，`FAILURES=[]`；测试里 `RogueState.save_disabled = true`，不会污染真实存档 |
+| P1-3 肉鸽触屏 | **已补**。新增 `rogue/scripts/ui/touch_joystick.gd`（CanvasLayer，挂在 `game_world.tscn` 的 `TouchJoystick` 节点）：左下虚拟摇杆，开关/灵敏度/位置复用 SCP 的 `Settings`（设置 → 触屏 / 编辑按键位置），向量写 `Settings.joystick_vector`；`rogue/scripts/player/player.gd` 读摇杆向量后覆盖键盘输入；暂停/弹窗/关闭触屏时自动隐藏 | `docs/verify/rogue_touch_joystick.png`；headless：摇杆图层出现、开关联动、向量驱动 `velocity.x > 30` |
+| 彩蛋 ↑↑↓↓←→←→BA | **已加**。`autoload/game_state.gd` 用 `_input` 记忆按键序列（`KONAMI_CODE`，输错自动回退重判），命中后 `生命上限 ×30 + 回满血 + 玩家伤害 ×10`；再输一次关闭。只作用于剧情模式（`suspended` 的肉鸽模式不响应），不写进存档（`save_game()` 只存 `base_max_hp`），重开/读档恢复普通数值 | `docs/verify/easter_egg.png`（底部提示条 + 满血长条）；headless 断言：激活、上限 ×30、回满、伤害 ×10、存档只存原始上限、输入错误重置、再输一次还原 |
+
+> 彩蛋伤害口径：近战 10 → 100、电击枪 15 → 150（`GameState.damage_multiplier` 在 `player.gd` 近战与 `item_use.gd` 电击处相乘）。
+
 ---
 
 ## 2. 快速开始
 
 1. 用 Godot 4.7.2 或 4.8 打开 `E:\mcgame\SCP-Pixel-Containment`（不是 `E:\mcgame` 根目录）。
-2. 按 F5，主菜单点“开始新游戏”。
+2. 按 F5，主菜单点“开始新游戏”（或“肉鸽模式：我的世界幸存者”进入独立的幸存者玩法）。
 3. 操作：
 
 | 按键 | 功能 |
@@ -48,10 +74,14 @@
 | 1-9 | 使用物品栏物品（物品栏初始 5 格，逐层扩容到 9 格；门禁卡必须先按数字键使用授权） |
 | Tab / I | 打开/关闭背包面板（暂停游戏，MC 式点击拾放） |
 | Q | 丢弃物品栏第 1 件（物品栏空时丢背包第 1 件） |
-| Esc | 暂停 |
+| Esc | 暂停（暂停面板里有「设置」，可实时调音量/按键） |
 | R | 死亡界面下重生 |
+| ↑↑↓↓←→←→BA | 彩蛋（仅剧情模式）：生命上限 ×30 + 回满血，伤害 ×10；再输入一次关闭 |
 
-4. 通关路线：宿舍拾取 D 卡（左上角固定刷新）→ 按 1 使用 → 中央下方木门按 E → 轻收容区取研究员卡 → 重收容区取 MTF 卡 → 地下层修发电机并拿 O5 卡 → O5 应急室终端选择结局。
+> 所有按键都可以在 主菜单 → 设置 → 按键绑定 里改；手机/触屏设备会自动出现虚拟摇杆与按键，位置可在 设置 → 编辑按键位置 里拖动调整。
+
+4. 通关路线（每层都必须从左往右逐个打穿 5 个收容舱，闸门才会打开）：
+   D 级宿舍（c1 舱内拿 D 卡 → 用 1 键授权）→ 轻收容区（c2 舱内拿研究员卡、c1 舱内拿多功能工具）→ 重收容区（c4 舱内拿 MTF 卡）→ 地下供能层（c2 舱内修发电机、c5 舱内拿 O5 卡）→ O5 应急室（c5 舱内协议终端选结局）。
 5. 导出 EXE：项目 → 导出 → 预置 `SCP: Pixel Containment`（Windows Desktop）→ 导出项目。导出模板需已安装（见 10.1）；本机模板目录 `%APPDATA%\Godot\export_templates\` 下 4.7.2.stable / 4.8.stable 均有 `windows_release_x86_64.exe`，若导出时提示“未找到导出模板”，确认所装引擎版本与模板目录名一致。
 
 ---
@@ -62,17 +92,21 @@
 | --- | --- |
 | 工程骨架 / autoload / 数据层 | 完成 |
 | 玩家控制 / 近战 / 交互 / 快捷栏 | 完成 |
-| 5 区域地图与切换 | 完成 |
-| 8 类实体（173/096/106/049/939/MTF/131/049-2） | 完成 |
-| 全部 22 件道具效果 | 完成 |
+| 5 区域地图与切换（左→右线性推进，每层 5 个收容舱） | 完成 |
+| 14 类实体（173/096/106/049/939/MTF/131/049-2/682/457/966/035/008/999） | 完成 |
+| 收容失效 Boss 战（靠近触发 / 强制开门 / 单次封锁 / 闸门） | 完成 |
+| 全部 25 件道具效果 + 稀有度合成台 | 完成 |
+| 槽位化物品栏 / 背包（放置不前移、交换） | 完成 |
 | 收容强度 / 警报 / 污染幻觉 / 广播 | 完成 |
-| 三结局 / 存档 / 死亡重生 | 完成 |
+| 三结局 / 存档 / 死亡重生（存档 v3） | 完成 |
 | HUD / 主菜单 / 死亡 / 暂停 / 选择 / 结局界面 | 完成 |
+| 设置系统（音量 / 灵敏度 / 按键绑定 / 恢复默认） | 完成 |
+| 手机虚拟摇杆与按键（可拖动布局） | 完成（剧情模式 + 肉鸽模式都有摇杆） |
+| 肉鸽模式（Minecraft Survivors 融合） | 完成（全流程 headless 验收通过） |
 | 伪 3D 视觉（阴影 / 暗角 / 区域调色 / 相机） | 完成 |
-| 背包面板（Tab）/ 物品栏与背包自动分类 / 拖拽 | 完成 |
-| 物品丢弃 / 地面掉落物（悬浮旋转，E 拾取） | 完成 |
+| 彩蛋（↑↑↓↓←→←→BA：生命 ×30 / 伤害 ×10） | 完成（剧情模式） |
 | 可破坏方块 / 建造路障 | 未实现 |
-| 专属美术（实体、道具、UI 字体） | 未实现，复用 MC 素材与默认字体 |
+| 专属美术（新 SCP 沿用 MC 素材 + 着色） | 部分实现（131 为自绘） |
 
 ---
 
@@ -83,8 +117,11 @@
 | 名称 | 文件 | 职责 |
 | --- | --- | --- |
 | `EventBus` | `autoload/event_bus.gd` | 全局信号总线，系统间唯一通信方式 |
-| `GameState` | `autoload/game_state.gd` | 玩家数值、背包、门禁、区域状态、存档 |
-| `AudioManager` | `autoload/audio_manager.gd` | 音效加载与 8 通道轮播 |
+| `GameState` | `autoload/game_state.gd` | 玩家数值、槽位背包、门禁、区域状态、存档 |
+| `AudioManager` | `autoload/audio_manager.gd` | 音效加载与 8 通道轮播（Master 总线） |
+| `Settings` | `autoload/settings.gd` | 音量（Master/BGM/SFX）、灵敏度、按键绑定、触屏布局，`user://settings.json` |
+| `RogueState` | `rogue/scripts/autoload/game_state.gd` | 肉鸽模式局内/局外状态（钻石、角色、武器、波次），`user://save_data.json` |
+| `RogueAudio` | `rogue/scripts/autoload/audio_manager.gd` | 肉鸽 BGM 轮播 + SFX；进入模式才接管 Master 音量 |
 
 ### 4.2 场景与脚本
 
@@ -397,3 +434,125 @@ func _run() -> void:
   `--export-debug` 用 debug 模板；`--export-release` 用 release 模板。
 - 报错「在预置路径处未找到导出模板」：说明当前引擎版本的模板目录缺失或版本号不匹配（例如用 4.8 引擎却只有 4.7.2 模板）。去 编辑器 → 项目 → 导出 → 「管理导出模板」下载，或把对应版本的 `.tpz` 解压到模板目录。
 - 用 4.8 打开本项目会提示升级；仅编辑/导出无需升级，项目仍保持 `config_version=5` 与 4.7 特性。
+
+---
+
+## 12. 2026-12-13 大改版：数据结构与扩展点
+
+### 12.1 关卡数据（`data/regions.json`）
+
+地图 56x17（dorm/light/heavy/power/o5 同一套骨架，`_work/gen_regions.py` 生成）：
+
+```
+行 0/1/15/16 与列 0/55 为墙；走廊在 y=7..9
+5 个收容舱：奇数号在下方(y=11..14)，偶数号在上方(y=2..5)
+每个舱：左侧 x = CS[i]，宽度 7，门在 (CS[i]+3, 6 或 10)，走廊一侧的触发区在 (CS[i]+3, 8)
+闸门：x = CS[i]+7（即舱右边界后一格），挡满走廊三格高
+出口门 X 在 (54, 8)
+```
+
+新增字段：
+
+```json
+"containments": [
+  {
+    "id": "c1",
+    "name": "SCP-173 雕像",
+    "entity": "scp_173",
+    "hp": 220, "speed": 96, "melee": 26,
+    "behavior": "dash",
+    "drop": "alloy_ingot",
+    "trigger": [6, 8],   // 玩家靠近此格 -> 收容失效
+    "gate":    [10, 8],  // 击杀前封锁走廊
+    "anchor":  [6, 4],   // Boss 生成点（舱内）
+    "door":    [6, 6]    // 需要强制打开的门
+  }
+]
+```
+
+`behavior` 取值：`chase / dash / rage / corrode / plague / lure / regen / burn / stealth / possess / swarm`，全部由 `scripts/enemies/entity.gd` 的 `_boss_behavior()` 实现（无需为每个 SCP 写独立脚本）。
+
+流程标志（存在 `GameState.flags`，随存档持久化）：
+
+- `breach_active: bool` —— 当前是否有未解决的收容失效（同时只允许一个）
+- `breach_<region>_<containmentId>: "active" | "cleared"`
+- 重新进入区域时 `GameController._restore_containment_states()` 按 these 标志决定闸门开/关。
+
+### 12.2 新增脚本
+
+| 脚本 | 作用 |
+| --- | --- |
+| `scripts/world/breach_trigger.gd` + `scenes/world/breach_trigger.tscn` | 收容舱触发区（Area2D，mask=1 只测玩家），一次性触发 `EventBus.breach_zone_entered` |
+| `scripts/world/seal_gate.gd` + `scenes/world/seal_gate.tscn` | 封锁闸门（3 格高铁门 + 16x48 碰撞），`open_gate()/close_gate()`，开时上移淡出并禁用碰撞 |
+| `autoload/settings.gd` | 全局设置：音量总线、灵敏度、按键绑定（InputMap 重建）、触屏布局，`user://settings.json` |
+| `scripts/ui/settings_panel.gd` | 设置面板（纯代码构建），主菜单与暂停菜单共用；音量滑块在暂停时仍实时生效 |
+| `scripts/ui/touch_controls.gd` | 虚拟摇杆 + 5 个按键，编辑态可拖动并保存布局；摇杆向量写进 `Settings.joystick_vector`，由 `player.gd` 读取 |
+
+### 12.3 EventBus 新增信号
+
+```gdscript
+signal breach_zone_entered(region_id: String, containment: Dictionary)
+signal breach_started(region_id: String, containment_id: String, display_name: String, max_hp: float)
+signal breach_hp_changed(region_id: String, containment_id: String, hp: float, max_hp: float)
+signal breach_cleared(region_id: String, containment_id: String, display_name: String)
+signal gate_state_changed(region_id: String, containment_id: String, open: bool)
+```
+
+### 12.4 背包（存档 v3）
+
+- `GameState.hotbar: Array[String]`（长度 = `hotbar_slots`，5~9，空格为 `""`）
+- `GameState.backpack: Array[String]`（固定 27 格）
+- `inventory_counts: Dictionary`（item_id -> 数量，同一件物品只占一格）
+- 关键 API：`hotbar_item(i)` / `backpack_item(i)` / `slot_item(in_hotbar, i)` / `slot_find_empty(in_hotbar)` / `place_item(item, count, in_hotbar, index)` / `exchange_slot(...)->{ok, displaced, displaced_count}` / `move_item(item, to_hotbar)`
+- **不要**再假设容器是紧凑数组；任何新代码取物品请用 `hotbar_item/backpack_item`。
+- 读档兼容：v1/v2 的紧凑数组会通过 `_restore_item()` 按分类重排进固定槽位。
+
+### 12.5 物品稀有度与合成（`data/items.json` + `scripts/world/crafting.gd`）
+
+| 稀有度 | 材料 id | 贴图 | 用途 |
+| --- | --- | --- | --- |
+| C | `scrap_iron` 回收铁锭 | `items/iron_ingot.png` | 3 个 → 医疗包 |
+| B | `alloy_ingot` 收容合金锭 | `items/gold_ingot.png` | 3 个 → SCP-148 合金 |
+| A | `scp148_alloy` 心灵遮断合金 | `items/diamond.png` | 3 个 → 心灵遮断头盔 |
+| S | `netherite_alloy` 下界合金残片 | `items/netherite_ingot.png` | 3 个 → 下界合金遮断头盔（减伤 25%、速度 +10%） |
+
+合成台按 E 弹出 `hud.show_choice()` 配方菜单，材料不足会提示；产物放不下时不会消耗材料。
+
+### 12.6 肉鸽模式融合（`res://rogue/`）
+
+- 来源：`https://github.com/Webbear0/Minecraft-Survivors.git`（已 clone 到 `E:\mcgame\_survivors_src` 备查）。
+- 目录：`rogue/scenes/**`、`rogue/scripts/**`（95 个 .gd/.tscn），资源增量合并进 `assets/`（`audio/bgm/*.ogg`、`entities/armor_*_sheet.png`、`creeper_charged_sheet.png`、`items/starfall_mace.png` 等）。
+- 机械替换：`res://scripts|scenes/` → `res://rogue/scripts|scenes/`；`GameState` → `RogueState`；`AudioManager` → `RogueAudio`。
+- **隔离约定**：
+  - 进入肉鸽：主菜单 `_on_rogue()` → `GameState.suspended = true` + `RogueAudio.activate()` + 切到 `res://rogue/scenes/ui/main_menu.tscn`。
+  - 返回收容：肉鸽主菜单「返回《SCP：像素收容》」→ `RogueAudio.deactivate()` → `res://scenes/ui/main_menu.tscn`（SCP 主菜单 `_ready` 里 `GameState.suspended = false` 并 `Settings.apply_audio()`）。
+  - 肉鸽存档独立：`user://save_data.json`；SCP 存档：`user://save.json`；设置：`user://settings.json`。
+  - 肉鸽的钻石/铁匠铺/解锁数据只在 `RogueState`，剧情模式完全不读取。
+- 修改肉鸽代码时注意：不要重新引入裸 `GameState`/`AudioManager`，否则会污染 SCP 剧情模式。
+- 肉鸽触屏：`rogue/scripts/ui/touch_joystick.gd` 挂在 `game_world.tscn` 的 `TouchJoystick` 节点，与 SCP 共用 `Settings` 的触屏开关 / 摇杆灵敏度 / `touch_layout` 位置；摇杆向量也写进 `Settings.joystick_vector`，由 `rogue/scripts/player/player.gd` 覆盖键盘输入。
+
+### 12.7 本轮踩坑
+
+1. 新增 `.tscn` 时忘记给根节点 `script = ExtResource("1_xxx")`，`instantiate()` 得到裸 `Area2D`，`setup()` 报 “Nonexistent function”。新建场景务必检查这一行。
+2. 在 `body_entered` 回调里 `add_child` 会报 “Can't change this state while flushing queries”，要用 `call_deferred()`（`_start_breach.call_deferred()`）。
+3. `--script` 模式下 autoload 在编译期不可见（`Identifier not found: Settings`），测试脚本里用 `root.get_node("Settings")`。
+4. PowerShell 5.1 运行含中文路径的 ps1 会乱码，需把脚本存成 UTF-8 with BOM，或改用不含中文的路径常量。
+5. Python 脚本操作项目文件务必 `encoding='utf-8', newline=''`（保持 LF、无 BOM），否则 Godot 报 `Expected '['`。
+6. 背包槽位化后，`GameState.inventory` / `.backpack` 的旧写法（`inventory[0]`、`inventory.has()`）会静默取到空串，改代码时全局 grep `GameState.inventory`。
+7. **测试脚本别把 `Entities` 的第一个子节点当 Boss**：实体受伤会把伤害飘字挂到 `Entities` 下，`get_child(0)` 可能是 `damage_number`。用 `has_method("take_damage") and get("is_boss") == true` 过滤（`smoke.gd` 的 `boss_nodes()`）。
+8. **headless 的帧数 ≠ 真实时间**：`create_timer(0.22)` 这类真实计时器，只 `await 30 process_frame` 可能还没触发。等待"状态变化"时用 `Time.get_ticks_msec()` 轮询循环。
+
+### 12.8 回归测试脚本
+
+- `E:\mcgame\_work\smoke.gd`：背包槽位/交换/读档、区域切换、合成、Boss 触发→击杀→闸门→连清 5 舱→出口门切区、设置系统、主菜单与肉鸽主菜单实例化、彩蛋（激活/属性/存档/关闭）。
+- `E:\mcgame\_work\rogue_flow.gd`：肉鸽全流程（角色选择→开始→出怪→升级三选一→宝箱→暂停/设置→结算→返回主菜单），含触屏摇杆断言。
+- `E:\mcgame\_work\rogue_smoke.gd`：肉鸽 `game_world.tscn` 跑 180 帧、敌人生成（快速冒烟）。
+- `E:\mcgame\_work\shots.gd`：生成 `docs/verify/new_*.png` 截图（另有 `easter_egg.png`、`rogue_touch_joystick.png`）。
+- 运行器：`_work/run_smoke.ps1`、`run_rogue.ps1`、`run_shots.ps1`（robocopy 到临时目录 → `--import` → `--script`）。`rogue_flow.gd` 可复用 run_smoke 的方式：把脚本拷成临时工程的 `_test.gd` 再 `--script res://_test.gd`。
+
+### 12.9 彩蛋实现（扩展点）
+
+- 序列常量 `GameState.KONAMI_CODE`、倍率 `KONAMI_HP_MULT` / `KONAMI_DAMAGE_MULT`；检测在 `GameState._input()`（autoload `process_mode = ALWAYS`，暂停时也能输入；`suspended` 为真即肉鸽模式时直接忽略）。
+- `GameState.base_max_hp` 是不叠倍率的原始上限，`save_game()` 只存它；`max_hp` 是生效值。读档后按 `konami_active` 重新计算。
+- 玩家伤害统一走 `GameState.damage_multiplier`：近战（`player.gd` 的 `_on_attack_body_entered`）与电击枪（`item_use.gd` 的 `_use_taser`）。新增伤害来源时记得乘这个倍率。
+

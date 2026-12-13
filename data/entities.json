@@ -62,6 +62,48 @@
       "melee": 20, "speed": 60.0, "rare_drop": "scp148_alloy",
       "containment_kill": 5,
       "desc": "SCP-427 魔药召唤的血肉实体，击杀可掉落稀有材料。"
+    },
+    "scp_682": {
+      "name": "SCP-682 不灭孽蜥", "grade": "S", "hp": 600,
+      "threat": "S", "behavior": "regen", "regions": ["heavy", "power", "o5"],
+      "melee": 32, "speed": 60.0,
+      "containment_kill": 0,
+      "desc": "憎恶的巨型蜥蜴。极高生命并持续再生，只有持续输出才能压制。"
+    },
+    "scp_457": {
+      "name": "SCP-457 燃烧人", "grade": "A", "hp": 300,
+      "threat": "A", "behavior": "burn", "regions": ["dorm", "power"],
+      "melee": 24, "speed": 70.0,
+      "containment_kill": 0,
+      "desc": "燃烧的人形火焰，靠近会被灼烧，接触附带持续伤害。"
+    },
+    "scp_966": {
+      "name": "SCP-966 无形潜伏者", "grade": "A", "hp": 220,
+      "threat": "A", "behavior": "stealth", "regions": ["dorm", "light"],
+      "melee": 20, "speed": 92.0,
+      "containment_kill": 0,
+      "desc": "会周期性隐形的猎手，隐身时移动更快，需要预判它的位置。"
+    },
+    "scp_035": {
+      "name": "SCP-035 笑面面具", "grade": "A", "hp": 320,
+      "threat": "A", "behavior": "possess", "regions": ["light", "o5"],
+      "melee": 24, "speed": 66.0,
+      "containment_kill": 0,
+      "desc": "寄生于宿主的面具，会不断驱使被转化的傀儡围攻你。"
+    },
+    "scp_008": {
+      "name": "SCP-008 僵尸疫病", "grade": "A", "hp": 360,
+      "threat": "A", "behavior": "swarm", "regions": ["light", "power"],
+      "melee": 22, "speed": 60.0,
+      "containment_kill": 0,
+      "desc": "感染的源头，会持续孵化活尸群，必须尽快击杀本体。"
+    },
+    "scp_999": {
+      "name": "SCP-999 挠痒怪", "grade": "D", "hp": 50,
+      "threat": "D", "behavior": "friendly", "regions": [],
+      "melee": 0, "speed": 46.0,
+      "containment_kill": 0,
+      "desc": "橘色黏稠的友善实体，靠近它会让你心情变好。"
     }
   }
 }

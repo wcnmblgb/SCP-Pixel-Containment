@@ -1,0 +1,308 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://rogue/scripts/ui/hud.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/xp_bg.png" id="2_xpbg"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/xp_fill.png" id="3_xpfill"]
+[ext_resource type="Texture2D" path="res://assets/textures/items/diamond.png" id="4_dia"]
+[ext_resource type="Texture2D" path="res://assets/textures/items/freeze_clock.png" id="5_clock"]
+[ext_resource type="Texture2D" path="res://assets/textures/items/splash_potion_poison.png" id="6_poison"]
+
+[node name="HUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="FreezeOverlay" type="ColorRect" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.35, 0.78, 1, 0.14)
+
+[node name="FreezeBox" type="HBoxContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -180.0
+offset_top = 18.0
+offset_right = 180.0
+offset_bottom = 48.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="FreezeIcon" type="TextureRect" parent="Root/FreezeBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("5_clock")
+stretch_mode = 5
+
+[node name="FreezeLabel" type="Label" parent="Root/FreezeBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.95, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0.12, 0.25, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "全屏冻结中：3.0s"
+horizontal_alignment = 1
+
+[node name="BossBarBox" type="VBoxContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -230.0
+offset_top = 52.0
+offset_right = 230.0
+offset_bottom = 96.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="BossNameLabel" type="Label" parent="Root/BossBarBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.65, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+text = "凋灵魔王（30000 / 30000）"
+horizontal_alignment = 1
+
+[node name="BossBarBg" type="ColorRect" parent="Root/BossBarBox"]
+custom_minimum_size = Vector2(460, 12)
+layout_mode = 2
+color = Color(0.12, 0.04, 0.14, 0.88)
+
+[node name="BossBarFill" type="ColorRect" parent="Root/BossBarBox/BossBarBg"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 460.0
+grow_vertical = 2
+color = Color(0.85, 0.22, 0.95, 1)
+
+[node name="CompassLayer" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopLeft" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 440.0
+offset_bottom = 195.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="HeartsRow" type="GridContainer" parent="Root/TopLeft"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = -3
+theme_override_constants/v_separation = 1
+columns = 10
+
+[node name="GoldHeartsRow" type="GridContainer" parent="Root/TopLeft"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = -3
+theme_override_constants/v_separation = 1
+columns = 10
+
+[node name="HpLabel" type="Label" parent="Root/TopLeft"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.9, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 15
+text = "生命 20/20"
+
+[node name="PoisonBox" type="HBoxContainer" parent="Root/TopLeft"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PoisonIcon" type="TextureRect" parent="Root/TopLeft/PoisonBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("6_poison")
+stretch_mode = 5
+
+[node name="PoisonLabel" type="Label" parent="Root/TopLeft/PoisonBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.98, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "剧毒效果：4.0s"
+
+[node name="TopRight" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -330.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = 156.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="TimerLabel" type="Label" parent="Root/TopRight"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 34
+text = "20:00"
+horizontal_alignment = 2
+
+[node name="McClockLabel" type="Label" parent="Root/TopRight"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.78, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 15
+text = "午夜 00:00:00"
+horizontal_alignment = 2
+
+[node name="StatsRow" type="HBoxContainer" parent="Root/TopRight"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 2
+
+[node name="WaveLabel" type="Label" parent="Root/TopRight/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.95, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 16
+text = "第 1 波"
+
+[node name="KillsLabel" type="Label" parent="Root/TopRight/StatsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.75, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 16
+text = "击杀: 0"
+
+[node name="DiaBox" type="HBoxContainer" parent="Root/TopRight/StatsRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DiaIcon" type="TextureRect" parent="Root/TopRight/StatsRow/DiaBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_dia")
+stretch_mode = 5
+
+[node name="DiamondsLabel" type="Label" parent="Root/TopRight/StatsRow/DiaBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 16
+text = "0"
+
+[node name="PauseButton" type="Button" parent="Root/TopRight"]
+custom_minimum_size = Vector2(115, 34)
+layout_mode = 2
+size_flags_horizontal = 8
+theme_override_font_sizes/font_size = 14
+text = "暂停 [ESC]"
+
+[node name="BottomLeft" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -94.0
+offset_right = 230.0
+offset_bottom = -16.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="SlotsGrid" type="GridContainer" parent="Root/BottomLeft"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 5
+
+[node name="BottomCenter" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -273.0
+offset_top = -48.0
+offset_right = 273.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="XpBar" type="TextureProgressBar" parent="Root/BottomCenter"]
+texture_filter = 1
+layout_mode = 0
+offset_top = 18.0
+offset_right = 182.0
+offset_bottom = 23.0
+scale = Vector2(3, 3)
+texture_under = ExtResource("2_xpbg")
+texture_progress = ExtResource("3_xpfill")
+
+[node name="LevelLabel" type="Label" parent="Root/BottomCenter"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -60.0
+offset_top = -4.0
+offset_right = 60.0
+offset_bottom = 24.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.5, 1, 0.25, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "Lv.1"
+horizontal_alignment = 1

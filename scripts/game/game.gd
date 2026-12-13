@@ -33,6 +33,9 @@ var current_id := ""
 
 var _hallucination_time := 0.0
 var _overlay_rect: ColorRect = null
+# 当前正在进行的收容失效 Boss 战（同一时间只允许一个）
+var active_breach: Dictionary = {}
+var _active_boss: Entity = null
 
 
 func _ready() -> void:
@@ -41,6 +44,8 @@ func _ready() -> void:
 	_build_overlay()
 	_connect_signals()
 	EventBus.player_respawned.connect(_on_player_respawned)
+	EventBus.breach_zone_entered.connect(_on_breach_zone_entered)
+	EventBus.breach_cleared.connect(_on_breach_cleared)
 	enter_region(str(GameState.current_region) if GameState.current_region != "" else "dorm")
 
 
@@ -120,8 +125,12 @@ func enter_region(region_id: String) -> void:
 		camera.limit_right = current_region.map_width() * GameRegion.TILE
 		camera.limit_bottom = current_region.map_height() * GameRegion.TILE
 	_clear_entities()
+	active_breach = {}
+	_active_boss = null
+	GameState.flags["breach_active"] = false
 	_spawn_region_entities(region_id)
 	_attach_doors()
+	_restore_containment_states(region_id)
 	EventBus.region_entered.emit(region_id, str(regions_def[region_id].get("name", region_id)))
 	EventBus.objective_changed.emit(_objective_for(region_id))
 	var entry_text := str(regions_def[region_id].get("entry_text", ""))
@@ -182,13 +191,112 @@ func _attach_doors() -> void:
 			child.entered.connect(enter_region)
 
 
+# --- 收容舱 / 收容失效 Boss 战 ---
+
+func _breach_key(region_id: String, containment_id: String) -> String:
+	return "breach_%s_%s" % [region_id, containment_id]
+
+
+func is_containment_cleared(region_id: String, containment_id: String) -> bool:
+	return str(GameState.flags.get(_breach_key(region_id, containment_id), "")) == "cleared"
+
+
+func _restore_containment_states(region_id: String) -> void:
+	# 重新进入区域时按存档标志还原闸门状态
+	if current_region == null:
+		return
+	var defs: Array = regions_def.get(region_id, {}).get("containments", [])
+	for c in defs:
+		var cid := str(c.get("id", ""))
+		var gate = current_region.gate_for(cid)
+		if gate == null:
+			continue
+		if is_containment_cleared(region_id, cid):
+			gate.open_gate()
+		else:
+			gate.close_gate()
+
+
+func _on_breach_zone_entered(region_id: String, containment: Dictionary) -> void:
+	if region_id != current_id:
+		return
+	var cid := str(containment.get("id", ""))
+	if cid == "" or is_containment_cleared(region_id, cid):
+		return
+	if not active_breach.is_empty():
+		# 一次只会有一个收容失效
+		EventBus.emit_toast("另一处收容失效尚未解决，先解决眼前的敌人！")
+		return
+	_start_breach.call_deferred(containment)
+
+
+func _start_breach(containment: Dictionary) -> void:
+	var cid := str(containment.get("id", ""))
+	var entity_id := str(containment.get("entity", "scp_173"))
+	var display := str(containment.get("name", entities_def.get(entity_id, {}).get("name", entity_id)))
+	active_breach = containment
+	GameState.flags["breach_active"] = true
+	GameState.flags[_breach_key(current_id, cid)] = "active"
+	# 强制开门（门禁失效）
+	var door := current_region.door_near(current_region.containment_door_world(containment))
+	if door != null and door.has_method("force_open"):
+		door.force_open()
+	AudioManager.play("creeper_fuse", -4, 0.7)
+	# 生成 Boss 实体
+	var base_def: Dictionary = entities_def.get(entity_id, {}).duplicate(true)
+	if base_def.is_empty():
+		base_def = {"name": display, "grade": "A", "hp": float(containment.get("hp", 200))}
+	var entity := ENTITY_SCENE.instantiate() as Entity
+	_entities.add_child(entity)
+	entity.global_position = current_region.containment_anchor(containment)
+	entity.setup(entity_id, base_def)
+	var boss_data := containment.duplicate(true)
+	boss_data["id"] = cid
+	boss_data["name"] = display
+	entity.make_boss(boss_data)
+	_active_boss = entity
+	EventBus.breach_started.emit(current_id, cid, display, entity.max_hp)
+	EventBus.broadcast_received.emit(
+		"[站点警报] %s 收容舱失效！收容门已强制开启，走廊封锁闸门落下。" % display, true
+	)
+	EventBus.emit_toast("收容失效：击败 %s 才能继续前进" % display)
+
+
+func _on_breach_cleared(region_id: String, containment_id: String, display_name: String) -> void:
+	if region_id != current_id:
+		return
+	GameState.flags[_breach_key(region_id, containment_id)] = "cleared"
+	GameState.flags["breach_active"] = false
+	if current_region != null:
+		var gate = current_region.gate_for(containment_id)
+		if gate != null:
+			gate.open_gate()
+	active_breach = {}
+	_active_boss = null
+	EventBus.broadcast_received.emit(
+		"[Site-19广播] %s 重新收容成功，封锁闸门已开启。" % display_name, false
+	)
+	# 全部收容舱清理完毕
+	var defs: Array = regions_def.get(region_id, {}).get("containments", [])
+	var all_done := true
+	for c in defs:
+		if not is_containment_cleared(region_id, str(c.get("id", ""))):
+			all_done = false
+			break
+	if all_done:
+		EventBus.broadcast_received.emit(
+			"[Site-19广播] 本层全部收容舱已恢复，前往下一层的通道畅通。", false
+		)
+	GameState.save_game()
+
+
 func _objective_for(region_id: String) -> String:
 	match region_id:
-		"dorm": return "目标：拿到D级门禁卡，前往轻收容区"
-		"light": return "目标：保持注视 SCP-173，找到研究员门禁卡"
-		"heavy": return "目标：突破重收容区，取得MTF队长卡"
-		"power": return "目标：修复发电机，恢复地下供能"
-		"o5": return "目标：使用O5门禁卡进入应急室，启动最终协议"
+		"dorm": return "目标：从左侧走廊一路向右，逐个压下 5 个收容舱的收容失效"
+		"light": return "目标：突破轻收容区 5 个收容舱，取得研究员门禁卡"
+		"heavy": return "目标：突破重收容区 5 个收容舱，取得 MTF 队长卡"
+		"power": return "目标：清理供能层 5 个收容舱，修复发电机并拿到 O5 卡"
+		"o5": return "目标：打下最后 5 个收容舱，使用协议终端做出抉择"
 		_: return ""
 
 

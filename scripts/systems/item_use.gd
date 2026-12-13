@@ -101,7 +101,7 @@ static func _use_taser(item_id: String, def: Dictionary, player: Player) -> Dict
 		return {"ok": false, "message": "电击对SCP-173无效"}
 	GameState.flags["taser_charges"] = charges - 1
 	if target.has_method("take_damage"):
-		target.take_damage(float(def.get("damage", 15)), "taser", Vector2.ZERO)
+		target.take_damage(float(def.get("damage", 15)) * GameState.damage_multiplier, "taser", Vector2.ZERO)
 	if target.has_method("stun_entity"):
 		target.stun_entity(float(def.get("stun", 2.0)))
 	AudioManager.play("freeze", -6)
@@ -171,16 +171,30 @@ static func _use_summon(item_id: String, def: Dictionary, player: Player) -> Dic
 	return {"ok": true, "message": "血肉实体已被召唤，污染值 +40"}
 
 
-static func _use_helmet(_item_id: String, def: Dictionary) -> Dictionary:
+static func _use_helmet(item_id: String, def: Dictionary) -> Dictionary:
+	var item_name := str(def.get("name", "头盔"))
 	if bool(GameState.flags.get("helmet_wearing", false)):
 		GameState.flags["helmet_wearing"] = false
 		GameState.cognitive_immunity = false
-		GameState.speed_multiplier = minf(GameState.speed_multiplier / 0.9, 1.0)
-		return {"ok": true, "message": "取下心灵遮断头盔"}
+		GameState.armor_ratio = 1.0
+		var factor := float(GameState.flags.get("helmet_factor", 1.0))
+		GameState.speed_multiplier = clampf(GameState.speed_multiplier / maxf(0.2, factor), 0.3, 2.0)
+		GameState.flags["helmet_factor"] = 1.0
+		GameState.flags["helmet_item"] = ""
+		return {"ok": true, "message": "取下" + item_name}
 	GameState.flags["helmet_wearing"] = true
+	GameState.flags["helmet_item"] = item_id
 	GameState.cognitive_immunity = true
-	GameState.speed_multiplier *= 1.0 - float(def.get("speed_penalty", 0.1))
-	return {"ok": true, "message": "戴上心灵遮断头盔：免疫认知危害，速度 -10%"}
+	var factor := (1.0 - float(def.get("speed_penalty", 0.1))) * (1.0 + float(def.get("speed_bonus", 0.0)))
+	GameState.flags["helmet_factor"] = factor
+	GameState.speed_multiplier = clampf(GameState.speed_multiplier * factor, 0.3, 2.0)
+	GameState.armor_ratio = clampf(1.0 - float(def.get("armor_bonus", 0.0)), 0.1, 1.0)
+	var speed_text := ""
+	if float(def.get("speed_bonus", 0.0)) > 0.0:
+		speed_text = "，速度 +%d%%" % int(float(def.get("speed_bonus")) * 100.0)
+	elif float(def.get("speed_penalty", 0.0)) > 0.0:
+		speed_text = "，速度 -%d%%" % int(float(def.get("speed_penalty")) * 100.0)
+	return {"ok": true, "message": "戴上%s：免疫认知危害%s" % [item_name, speed_text]}
 
 
 static func _use_amnestic(item_id: String, def: Dictionary) -> Dictionary:

@@ -1,0 +1,134 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://rogue/scripts/ui/character_select.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/textures/blocks/dirt.png" id="2_dirt"]
+[ext_resource type="Texture2D" path="res://assets/textures/items/diamond.png" id="3_dia"]
+[ext_resource type="PackedScene" path="res://rogue/scenes/ui/shop_panel.tscn" id="4_shop"]
+[ext_resource type="Texture2D" path="res://assets/textures/items/anvil.png" id="5_anvil"]
+
+[node name="CharacterSelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="DirtBg" type="TextureRect" parent="."]
+modulate = Color(0.32, 0.32, 0.34, 1)
+texture_filter = 1
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.35
+anchor_bottom = 0.35
+scale = Vector2(3, 3)
+mouse_filter = 2
+texture = ExtResource("2_dirt")
+stretch_mode = 1
+
+[node name="CenterBox" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 36.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="CenterBox"]
+custom_minimum_size = Vector2(1170, 595)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="CenterBox/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="CenterBox/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 32
+text = "选择你的幸存者"
+horizontal_alignment = 1
+
+[node name="SubLabel" type="Label" parent="CenterBox/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.86, 0.9, 1)
+theme_override_font_sizes/font_size = 15
+text = "不同角色拥有专属默认属性与初始武器（鼠标点击或按 1 / 2 / 3 / 4 / ← / → 切换）"
+horizontal_alignment = 1
+
+[node name="CardsRow" type="HBoxContainer" parent="CenterBox/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="BtnRow" type="HBoxContainer" parent="CenterBox/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 22
+alignment = 1
+
+[node name="BackButton" type="Button" parent="CenterBox/Panel/VBox/BtnRow"]
+custom_minimum_size = Vector2(170, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "返回主菜单"
+
+[node name="ShopButton" type="Button" parent="CenterBox/Panel/VBox/BtnRow"]
+custom_minimum_size = Vector2(190, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "铁匠铺商店"
+icon = ExtResource("5_anvil")
+
+[node name="StartButton" type="Button" parent="CenterBox/Panel/VBox/BtnRow"]
+custom_minimum_size = Vector2(220, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "进入冒险！"
+
+[node name="TopLeftModeBtn" type="Button" parent="."]
+custom_minimum_size = Vector2(240, 36)
+layout_mode = 1
+offset_left = 24.0
+offset_top = 14.0
+offset_right = 264.0
+offset_bottom = 50.0
+theme_override_font_sizes/font_size = 15
+text = "当前模式：标准（20分钟）⇄"
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -220.0
+offset_top = 14.0
+offset_right = -24.0
+offset_bottom = 48.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="DiaIcon" type="TextureRect" parent="TopBar"]
+texture_filter = 1
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_dia")
+stretch_mode = 5
+
+[node name="DiamondsLabel" type="Label" parent="TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "0 钻石"
+
+[node name="ShopPanel" parent="." instance=ExtResource("4_shop")]

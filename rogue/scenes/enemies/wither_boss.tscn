@@ -1,0 +1,39 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://rogue/scripts/enemies/wither_boss.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/textures/entities/wither_boss_sheet.png" id="2_tex"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_wboss"]
+radius = 18.0
+
+[node name="WitherBoss" type="CharacterBody2D"]
+z_index = 5
+collision_layer = 4
+collision_mask = 1
+motion_mode = 1
+script = ExtResource("1_script")
+max_hp = 30000
+move_speed = 46.0
+contact_damage = 5
+xp_drop = 0
+hurt_sound = "wither_shoot"
+death_sound = "wither_death"
+is_elite = false
+is_boss = true
+
+[node name="Shadow" type="ColorRect" parent="."]
+offset_left = -16.0
+offset_top = 19.0
+offset_right = 16.0
+offset_bottom = 24.0
+color = Color(0.04, 0.0, 0.08, 0.55)
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(1.8, 1.8)
+texture = ExtResource("2_tex")
+hframes = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 2)
+shape = SubResource("CircleShape2D_wboss")
