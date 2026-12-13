@@ -1,13 +1,19 @@
 extends CanvasLayer
 ## HUD：Among Us 式伪 3D 面板，显示生命、污染、收容强度、警报、目标、广播与快捷栏
 
-const ACCENT := Color("#63E6C4")
+const ACCENT := Color(1.0, 0.92, 0.55)   # MC 金色强调色
 const WARN := Color("#F2C14E")
 const DANGER := Color("#F2545B")
+# MC 原版红心：每行固定 10 颗，按当前血量比例显示满心 / 半心 / 空心
+const TEX_HEART_FULL: Texture2D = preload("res://assets/textures/ui/heart_full.png")
+const TEX_HEART_HALF: Texture2D = preload("res://assets/textures/ui/heart_half.png")
+const TEX_HEART_BG: Texture2D = preload("res://assets/textures/ui/heart_bg.png")
+const HEART_COUNT := 10
 
 var _region_label: Label
 var _alarm_label: Label
-var _hp_bar: ProgressBar
+var _hp_hearts: HBoxContainer
+var _hp_num: Label
 var _contam_bar: ProgressBar
 var _contain_bar: ProgressBar
 var _objective_label: Label
@@ -60,49 +66,19 @@ func _ready() -> void:
 	add_child(touch)
 
 
-func _panel_style(bg: Color, border: Color, radius := 8) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg
-	style.border_color = border
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(radius)
-	style.shadow_color = Color(0, 0, 0, 0.5)
-	style.shadow_size = 5
-	style.shadow_offset = Vector2(0, 3)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
-	return style
+func _panel_style(bg: Color, border: Color, _radius := 8) -> StyleBoxFlat:
+	# MC 风格：硬边像素面板（无圆角、无阴影），走统一 McStyle
+	return McStyle.panel(bg, border)
 
 
 func _label(text: String, size := 15, color := Color.WHITE) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
-	label.add_theme_constant_override("shadow_offset_x", 1)
-	label.add_theme_constant_override("shadow_offset_y", 1)
-	return label
+	return McStyle.label(text, size, color)
 
 
 func _bar(color: Color, max_value: float) -> ProgressBar:
-	var bar := ProgressBar.new()
+	var bar := McStyle.bar(color)
 	bar.max_value = max_value
 	bar.value = max_value
-	bar.custom_minimum_size = Vector2(190, 12)
-	bar.show_percentage = false
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.09, 0.12, 0.9)
-	bg.set_corner_radius_all(4)
-	bg.border_color = Color(1, 1, 1, 0.12)
-	bg.set_border_width_all(1)
-	bar.add_theme_stylebox_override("background", bg)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = color
-	fill.set_corner_radius_all(4)
-	bar.add_theme_stylebox_override("fill", fill)
 	return bar
 
 
@@ -116,7 +92,7 @@ func _build() -> void:
 	# 左上状态面板
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 18)
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.07, 0.09, 0.12, 0.92), ACCENT))
+	panel.add_theme_stylebox_override("panel", McStyle.panel(Color(0.11, 0.11, 0.13, 0.92), Color(0.46, 0.46, 0.50)))
 	root.add_child(panel)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 6)
@@ -126,10 +102,23 @@ func _build() -> void:
 	vbox.add_child(_region_label)
 
 	var hp_row := HBoxContainer.new()
+	hp_row.add_theme_constant_override("separation", 6)
 	hp_row.add_child(_label("生命", 13, Color(0.85, 0.9, 0.95)))
-	_hp_bar = _bar(Color("#5BD463"), GameState.max_hp)
-	hp_row.add_child(_hp_bar)
+	_hp_hearts = HBoxContainer.new()
+	_hp_hearts.add_theme_constant_override("separation", 0)
+	for i in HEART_COUNT:
+		var heart := TextureRect.new()
+		heart.texture = TEX_HEART_FULL
+		heart.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		heart.custom_minimum_size = Vector2(15, 15)
+		heart.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_hp_hearts.add_child(heart)
+	hp_row.add_child(_hp_hearts)
+	_hp_num = _label("100/100", 12, Color(0.72, 0.78, 0.84))
+	hp_row.add_child(_hp_num)
 	vbox.add_child(hp_row)
+
+	# 血量对应的 MC 红心（顶部状态面板）
 
 	var contam_row := HBoxContainer.new()
 	contam_row.add_child(_label("污染", 13, Color(0.85, 0.9, 0.95)))
@@ -167,7 +156,7 @@ func _build() -> void:
 	_prompt_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_prompt_panel.position = Vector2(-180, -118)
 	_prompt_panel.custom_minimum_size = Vector2(360, 0)
-	_prompt_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.06, 0.08, 0.1, 0.92), Color(1, 1, 1, 0.25)))
+	_prompt_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.11, 0.11, 0.13, 0.94), Color(0.52, 0.52, 0.56)))
 	_prompt_panel.visible = false
 	root.add_child(_prompt_panel)
 	_prompt_label = _label("按 E 交互", 14, Color.WHITE)
@@ -266,15 +255,22 @@ func _build_hit_flash(root: Control) -> void:
 
 
 
+func _mc_button(text: String, min_size := Vector2(240, 44), font_size := 17) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = min_size
+	McStyle.button(button, font_size)
+	button.pressed.connect(func() -> void: AudioManager.play("click", -6))
+	return button
+
+
 func _build_death_screen(root: Control) -> void:
 	_death_layer = Control.new()
 	_death_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_death_layer.visible = false
 	root.add_child(_death_layer)
 
-	var bg := ColorRect.new()
-	bg.color = Color(0.35, 0.02, 0.04, 0.88)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := McStyle.dirt_background(Color(0.55, 0.26, 0.26), 0.55)
 	_death_layer.add_child(bg)
 
 	var vbox := VBoxContainer.new()
@@ -284,7 +280,7 @@ func _build_death_screen(root: Control) -> void:
 	vbox.add_theme_constant_override("separation", 14)
 	_death_layer.add_child(vbox)
 
-	var title := _label("收 容 失 效", 52, Color("#FF5A5A"))
+	var title := _label("你 死 了 ！", 52, Color("#FF5A5A"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(title)
 
@@ -300,13 +296,7 @@ func _build_death_screen(root: Control) -> void:
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(tip)
 
-	var button := Button.new()
-	button.text = "重新醒来（R）"
-	button.custom_minimum_size = Vector2(260, 46)
-	button.add_theme_font_size_override("font_size", 18)
-	button.add_theme_stylebox_override("normal", _panel_style(Color(0.15, 0.45, 0.38), ACCENT, 10))
-	button.add_theme_stylebox_override("hover", _panel_style(Color(0.2, 0.6, 0.5), Color.WHITE, 10))
-	button.add_theme_stylebox_override("pressed", _panel_style(Color(0.1, 0.35, 0.3), ACCENT, 10))
+	var button := _mc_button("重新醒来（R）", Vector2(260, 46), 18)
 	button.pressed.connect(_on_revive_pressed)
 	vbox.add_child(button)
 
@@ -317,37 +307,29 @@ func _build_pause_screen(root: Control) -> void:
 	_pause_layer.visible = false
 	root.add_child(_pause_layer)
 
-	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.04, 0.06, 0.82)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := McStyle.dirt_background(Color(0.32, 0.32, 0.35), 0.55)
 	_pause_layer.add_child(bg)
 
 	var vbox := VBoxContainer.new()
 	vbox.set_anchors_preset(Control.PRESET_CENTER)
-	vbox.position = Vector2(-140, -80)
-	vbox.custom_minimum_size = Vector2(280, 0)
+	vbox.position = Vector2(-150, -110)
+	vbox.custom_minimum_size = Vector2(300, 0)
 	vbox.add_theme_constant_override("separation", 12)
 	_pause_layer.add_child(vbox)
 
-	var title := _label("暂停", 36, ACCENT)
+	var title := _label("游戏菜单", 34, Color(0.95, 0.95, 0.95))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(title)
 
-	var resume := Button.new()
-	resume.text = "继续"
-	resume.custom_minimum_size = Vector2(240, 42)
+	var resume := _mc_button("返回游戏", Vector2(260, 44), 17)
 	resume.pressed.connect(_toggle_pause)
 	vbox.add_child(resume)
 
-	var settings_button := Button.new()
-	settings_button.text = "设置（声音 / 灵敏度 / 按键）"
-	settings_button.custom_minimum_size = Vector2(240, 42)
+	var settings_button := _mc_button("选项设置", Vector2(260, 44), 17)
 	settings_button.pressed.connect(_open_settings)
 	vbox.add_child(settings_button)
 
-	var quit := Button.new()
-	quit.text = "返回主菜单"
-	quit.custom_minimum_size = Vector2(240, 42)
+	var quit := _mc_button("保存并退出到标题画面", Vector2(260, 44), 17)
 	quit.pressed.connect(_return_to_menu)
 	vbox.add_child(quit)
 
@@ -380,16 +362,24 @@ func _connect_signals() -> void:
 
 
 func _refresh_hp(value: float, max_value: float) -> void:
-	if _hp_bar == null:
+	if _hp_hearts == null or _hp_num == null:
 		return
-	_hp_bar.max_value = max_value
-	# 平滑下降：即使一次受到 100 伤害，也能看见血条被扣空的过程
-	if _hp_tween != null and _hp_tween.is_valid():
-		_hp_tween.kill()
-	_hp_tween = create_tween()
-	_hp_tween.tween_property(_hp_bar, "value", value, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	var ratio := value / maxf(max_value, 1.0)
-	_hp_bar.modulate = Color(1, 1, 1) if ratio > 0.4 else Color(1, 0.6, 0.6)
+	var total := maxf(max_value, 1.0)
+	var ratio := clampf(value / total, 0.0, 1.0)
+	var per_heart := total / float(HEART_COUNT)
+	var children := _hp_hearts.get_children()
+	for i in children.size():
+		var fill := clampf((value - float(i) * per_heart) / per_heart, 0.0, 1.0)
+		var heart := children[i] as TextureRect
+		if fill >= 0.75:
+			heart.texture = TEX_HEART_FULL
+		elif fill >= 0.25:
+			heart.texture = TEX_HEART_HALF
+		else:
+			heart.texture = TEX_HEART_BG
+	_hp_num.text = "%d/%d" % [roundi(value), roundi(max_value)]
+	# 低血量红心变红，和 MC 低血提示一致
+	_hp_hearts.modulate = Color(1, 0.55, 0.55) if ratio <= 0.25 else Color.WHITE
 
 
 func _on_player_damaged(amount: float, _cause: String) -> void:
@@ -474,8 +464,10 @@ func _refresh_hotbar() -> void:
 		child.queue_free()
 	for i in GameState.hotbar_capacity():
 		var slot := PanelContainer.new()
-		slot.custom_minimum_size = Vector2(58, 58)
-		slot.add_theme_stylebox_override("panel", _panel_style(Color(0.08, 0.1, 0.14, 0.92), Color(1, 1, 1, 0.18)))
+		slot.custom_minimum_size = Vector2(56, 56)
+		var slot_box := McStyle.panel(Color(0.10, 0.10, 0.12, 0.9), Color(0.40, 0.40, 0.44))
+		slot_box.set_content_margin_all(2)
+		slot.add_theme_stylebox_override("panel", slot_box)
 		var box := VBoxContainer.new()
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		slot.add_child(box)
@@ -561,33 +553,26 @@ func show_choice(title: String, options: Array, callback: Callable) -> void:
 	_choice_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	_root.add_child(_choice_layer)
 
-	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.04, 0.06, 0.8)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := McStyle.dirt_background(Color(0.30, 0.30, 0.33), 0.6)
 	_choice_layer.add_child(bg)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.position = Vector2(-220, -130)
-	panel.custom_minimum_size = Vector2(440, 0)
-	panel.add_theme_stylebox_override("panel", _panel_style(Color(0.07, 0.1, 0.12, 0.97), ACCENT))
+	panel.position = Vector2(-230, -130)
+	panel.custom_minimum_size = Vector2(460, 0)
+	panel.add_theme_stylebox_override("panel", McStyle.panel(Color(0.10, 0.10, 0.12, 0.97), Color(0.62, 0.62, 0.66)))
 	_choice_layer.add_child(panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 10)
 	panel.add_child(vbox)
 
-	var heading := _label(title, 20, ACCENT)
+	var heading := _label(title, 20, Color(1.0, 0.92, 0.55))
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(heading)
 
 	for option: Dictionary in options:
-		var button := Button.new()
-		button.text = str(option.get("text", "确认"))
-		button.custom_minimum_size = Vector2(380, 40)
-		button.add_theme_font_size_override("font_size", 16)
-		button.add_theme_stylebox_override("normal", _panel_style(Color(0.1, 0.24, 0.22, 0.95), ACCENT, 8))
-		button.add_theme_stylebox_override("hover", _panel_style(Color(0.15, 0.4, 0.34, 0.98), Color.WHITE, 8))
+		var button := _mc_button(str(option.get("text", "确认")), Vector2(380, 42), 16)
 		var option_id := str(option.get("id", ""))
 		button.pressed.connect(func() -> void:
 			_choice_layer.queue_free()
@@ -631,33 +616,27 @@ func show_ending(ending_id: String) -> void:
 	_ending_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	_root.add_child(_ending_layer)
 
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.03, 0.04, 0.92)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := McStyle.dirt_background(Color(0.26, 0.26, 0.30), 0.62)
 	_ending_layer.add_child(bg)
 
 	var vbox := VBoxContainer.new()
 	vbox.set_anchors_preset(Control.PRESET_CENTER)
-	vbox.position = Vector2(-280, -150)
-	vbox.custom_minimum_size = Vector2(560, 0)
+	vbox.position = Vector2(-290, -150)
+	vbox.custom_minimum_size = Vector2(580, 0)
 	vbox.add_theme_constant_override("separation", 16)
 	_ending_layer.add_child(vbox)
 
-	var title := _label("结局：" + str(data["title"]), 44, data["color"])
+	var title := _label("结局：" + str(data["title"]), 42, data["color"])
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(title)
 
-	var body := _label(str(data["body"]), 16, Color(0.9, 0.92, 0.95))
+	var body := _label(str(data["body"]), 16, Color(0.92, 0.94, 0.96))
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.custom_minimum_size = Vector2(540, 0)
+	body.custom_minimum_size = Vector2(560, 0)
 	vbox.add_child(body)
 
-	var button := Button.new()
-	button.text = "返回主菜单"
-	button.custom_minimum_size = Vector2(260, 46)
-	button.add_theme_font_size_override("font_size", 18)
-	button.add_theme_stylebox_override("normal", _panel_style(Color(0.15, 0.45, 0.38), ACCENT, 10))
+	var button := _mc_button("返回主菜单", Vector2(260, 46), 18)
 	button.pressed.connect(_return_to_menu)
 	vbox.add_child(button)
 

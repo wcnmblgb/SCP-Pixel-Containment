@@ -80,7 +80,8 @@ func _move(delta: float) -> void:
 		move_and_slide()
 		return
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var joy := Settings.get_joystick_vector()
+	# 摇杆灵敏度可能 >1，必须限长，否则手指到底时人物会超速
+	var joy := Settings.get_joystick_vector().limit_length(1.0)
 	if joy.length() > 0.08:
 		input_dir = joy
 	var speed := (VENT_SPEED if in_vent else SPEED) * GameState.speed_multiplier

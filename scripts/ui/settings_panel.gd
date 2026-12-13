@@ -42,44 +42,27 @@ func close() -> void:
 var _capture_action_label := ""
 
 
-func _style(bg: Color, border: Color, radius := 8) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg
-	style.border_color = border
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(radius)
-	style.shadow_color = Color(0, 0, 0, 0.5)
-	style.shadow_size = 6
-	style.shadow_offset = Vector2(0, 3)
-	style.content_margin_left = 14
-	style.content_margin_right = 14
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
-	return style
+func _style(bg: Color, border: Color, _radius := 8) -> StyleBoxFlat:
+	# MC 风格硬边像素面板
+	return McStyle.panel(bg, border)
 
 
 func _label(text: String, size := 14, color := Color.WHITE) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	return label
+	return McStyle.label(text, size, color)
 
 
 func _button(text: String, width := 150.0) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(width, 34)
-	button.add_theme_font_size_override("font_size", 14)
-	button.add_theme_stylebox_override("normal", _style(Color(0.1, 0.16, 0.2, 0.95), Color(0.4, 0.7, 0.65)))
-	button.add_theme_stylebox_override("hover", _style(Color(0.16, 0.26, 0.28, 0.98), Color.WHITE))
-	button.add_theme_stylebox_override("pressed", _style(Color(0.08, 0.12, 0.14, 1.0), ACCENT))
+	McStyle.button(button, 14)
+	button.pressed.connect(func() -> void: AudioManager.play("click", -6))
 	return button
 
 
 func _divider() -> Control:
 	var line := ColorRect.new()
-	line.color = Color(1, 1, 1, 0.12)
+	line.color = Color(0.55, 0.55, 0.58, 0.6)
 	line.custom_minimum_size = Vector2(0, 1)
 	return line
 
@@ -117,9 +100,7 @@ func _build() -> void:
 	_root.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_root)
 
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.03, 0.05, 0.86)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := McStyle.dirt_background(Color(0.30, 0.30, 0.33), 0.55)
 	_root.add_child(bg)
 
 	var center := CenterContainer.new()
@@ -129,7 +110,7 @@ func _build() -> void:
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(760, 660)
-	panel.add_theme_stylebox_override("panel", _style(Color(0.06, 0.08, 0.1, 0.98), Color(0.4, 0.55, 0.6), 10))
+	panel.add_theme_stylebox_override("panel", _style(Color(0.10, 0.10, 0.12, 0.98), Color(0.55, 0.55, 0.60), 10))
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -138,7 +119,7 @@ func _build() -> void:
 
 	var header := HBoxContainer.new()
 	vbox.add_child(header)
-	var title := _label("设置", 22, ACCENT)
+	var title := _label("选项设置", 22, Color(0.95, 0.95, 0.95))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	var close_button := _button("关闭（Esc）", 120)
@@ -157,20 +138,20 @@ func _build() -> void:
 	scroll.add_child(_list)
 
 	# 1. 音量（三项独立）
-	_list.add_child(_label("声音", 16, Color(0.8, 0.9, 0.95)))
+	_list.add_child(_label("声音", 16, Color(1.0, 0.92, 0.55)))
 	_list.add_child(_slider_row("主音量", "整体音量（暂停时也能实时调整）", Settings.master_volume, 0.0, 1.0, 0.01, Settings.set_master_volume))
 	_list.add_child(_slider_row("背景音乐", "肉鸽模式 BGM 音量", Settings.bgm_volume, 0.0, 1.0, 0.01, Settings.set_bgm_volume))
 	_list.add_child(_slider_row("音效", "攻击 / 受击 / 交互音效", Settings.sfx_volume, 0.0, 1.0, 0.01, Settings.set_sfx_volume))
 	_list.add_child(_divider())
 
 	# 2. 灵敏度
-	_list.add_child(_label("灵敏度", 16, Color(0.8, 0.9, 0.95)))
+	_list.add_child(_label("灵敏度", 16, Color(1.0, 0.92, 0.55)))
 	_list.add_child(_slider_row("鼠标灵敏度", "镜头随准星前探的距离（1.00 = 默认）", Settings.mouse_sensitivity, 0.4, 2.0, 0.05, Settings.set_mouse_sensitivity, false))
 	_list.add_child(_slider_row("摇杆灵敏度", "手机虚拟摇杆的转向倍率", Settings.touch_sensitivity, 0.5, 2.0, 0.05, Settings.set_touch_sensitivity, false))
 	_list.add_child(_divider())
 
 	# 3. 触屏虚拟按键
-	_list.add_child(_label("触屏 / 虚拟按键", 16, Color(0.8, 0.9, 0.95)))
+	_list.add_child(_label("触屏 / 虚拟按键", 16, Color(1.0, 0.92, 0.55)))
 	var touch_row := HBoxContainer.new()
 	touch_row.add_theme_constant_override("separation", 12)
 	var touch_label := _label("启用虚拟摇杆与按键", 14)
@@ -199,7 +180,7 @@ func _build() -> void:
 	_list.add_child(_divider())
 
 	# 4. 按键绑定
-	_list.add_child(_label("按键绑定（点击按钮后按下新键，Esc 取消）", 16, Color(0.8, 0.9, 0.95)))
+	_list.add_child(_label("按键绑定（点击按钮后按下新键，Esc 取消）", 16, Color(1.0, 0.92, 0.55)))
 	for action in Settings.DEFAULT_BINDINGS:
 		var b := _button(Settings.binding_text(str(action)), 170)
 		b.set_meta("action", str(action))

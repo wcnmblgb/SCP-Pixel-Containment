@@ -43,7 +43,10 @@ func _ready() -> void:
 
 	if OS.has_feature("web"):
 		quit_btn.visible = false
-	version_lbl.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", "0.0.1"))
+	var ver := str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
+	if ver == "":
+		ver = "1.0"
+	version_lbl.text = "v" + ver
 	_refresh_diamonds()
 	_refresh_mode_ui()
 	start_btn.grab_focus()

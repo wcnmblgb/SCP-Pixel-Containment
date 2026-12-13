@@ -4,10 +4,10 @@ extends Control
 
 const SLOT_SIZE := Vector2(46, 46)
 const ICON_SIZE := 32.0
-const BG := Color(0.11, 0.12, 0.15, 0.96)
-const BG_HOVER := Color(0.18, 0.21, 0.25, 0.98)
-const BORDER := Color(1, 1, 1, 0.16)
-const BORDER_HOVER := Color("#63E6C4")
+const BG := Color(0.13, 0.13, 0.15, 0.96)
+const BG_HOVER := Color(0.24, 0.24, 0.27, 0.98)
+const BORDER := Color(0.45, 0.45, 0.48, 1.0)
+const BORDER_HOVER := Color(1.0, 1.0, 0.85)
 
 var item_id := ""
 var in_hotbar := false
@@ -89,7 +89,7 @@ func _layout() -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BG_HOVER if _hover else BG)
-	draw_rect(Rect2(Vector2.ZERO, size), BORDER_HOVER if _hover else BORDER, false, 1.0)
+	draw_rect(Rect2(Vector2.ZERO, size), BORDER_HOVER if _hover else BORDER, false, 2.0)
 	if in_hotbar:
 		# 物品栏槽位左上角标出对应的数字键
 		var key := str(slot_index + 1)

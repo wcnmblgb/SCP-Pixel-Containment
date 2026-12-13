@@ -47,7 +47,7 @@
 | 手机虚拟摇杆与按键，可调位置 | `scripts/ui/touch_controls.gd`（HUD 内实例化，暂停/开背包时自动隐藏）：左下摇杆 + 攻击/交互/背包/丢弃/暂停按钮；设置里「编辑按键位置」进入编辑态（黄色边框 + 「拖动」提示 + 「保存布局」），位置归一化存进 `Settings.touch_layout`，可恢复默认 | `docs/verify/new_touch_controls.png`、`new_touch_editing.png` |
 | 新增肉鸽模式 | 把 `Webbear0/Minecraft-Survivors`（Godot 4.7，60 脚本/35 场景）整体并入 `res://rogue/`，autoload 重命名为 `RogueState`/`RogueAudio`（避免与 `GameState`/`AudioManager` 冲突），资源增量合并进 `assets/`（不覆盖已有 SCP 贴图）。主菜单新增「肉鸽模式：我的世界幸存者」；肉鸽主菜单新增「返回《SCP：像素收容》」。进入肉鸽时 `GameState.suspended = true` 挂起收容模式的计时/污染/收容逻辑，**局外钻石/铁匠铺进度只存在于 `RogueState`，不会流入剧情模式** | `docs/verify/new_rogue_menu.png`；headless：`game_world.tscn` 实例化并跑 180 帧无报错，敌人生成正常 |
 
-### 1.3 2026-12-13 收尾（P0 复验 + 肉鸽触屏 + 彩蛋）
+### 1.3 2026-12-13 收尾（P0 复验 + 肉鸽触屏 + 彩蛋 + 手机手感反馈修复）
 
 | 事项 | 结论 / 落点 | 验收 |
 | --- | --- | --- |
@@ -57,6 +57,16 @@
 | 彩蛋 ↑↑↓↓←→←→BA | **已加**。`autoload/game_state.gd` 用 `_input` 记忆按键序列（`KONAMI_CODE`，输错自动回退重判），命中后 `生命上限 ×30 + 回满血 + 玩家伤害 ×10`；再输一次关闭。只作用于剧情模式（`suspended` 的肉鸽模式不响应），不写进存档（`save_game()` 只存 `base_max_hp`），重开/读档恢复普通数值 | `docs/verify/easter_egg.png`（底部提示条 + 满血长条）；headless 断言：激活、上限 ×30、回满、伤害 ×10、存档只存原始上限、输入错误重置、再输一次还原 |
 
 > 彩蛋伤害口径：近战 10 → 100、电击枪 15 → 150（`GameState.damage_multiplier` 在 `player.gd` 近战与 `item_use.gd` 电击处相乘）。
+
+#### 1.3.1 2026-12-13 第二轮：手机摇杆 / 击杀回血 / MC 化 UI
+
+| 反馈 | 根因 | 修法 | 验收 |
+| --- | --- | --- | --- |
+| 手机端人物"到处乱跑"，摇杆动了就停不下来 | 摇杆只吃 GUI 的**模拟鼠标**事件：① 双指时（摇杆 + 攻击键）模拟鼠标只跟第一根手指，事件会串；② 手指滑出按键矩形后 GUI 收不到 `mouse release`；③ 桌面鼠标 release 分支只清视觉 knob、**没清 `Settings.joystick_vector`**；④ 摇杆灵敏度可到 2.0，向量没限长会让人物超速 | `scripts/ui/touch_controls.gd` 的 `TouchPad` 增加真实触摸路径：按 `InputEventScreenTouch/ScreenDrag` 的**手指 index** 跟踪，`_input` 全局收 press/drag/release（手指滑出范围也能收到松手）；一旦用过触摸就置 `_touch_mode`，屏蔽模拟鼠标路径；release / 隐藏 / 暂停 / 编辑布局时都 `reset_input()` 清零向量并 `Settings.set_joystick_vector(ZERO)`；`player.gd` 对摇杆向量 `.limit_length(1.0)`。肉鸽 `rogue/scripts/ui/touch_joystick.gd` 同款处理 | headless：按下驱动、松手归零、双指不串味（干净工程 `FAILURES=[]`） |
+| 每打完一个实体回满血 | 原来只有 Boss 死亡会开闸门，玩家血量不回 | `GameState` 连接 `EventBus.entity_killed`（普通实体）与 `EventBus.breach_cleared`（Boss），`heal_after_kill()`：未满血时 `hp = max_hp` + 提示「威胁解除：生命已回满」；`suspended`（肉鸽模式）时忽略 | headless：`hp=5` 后 emit `entity_killed` → `hp == max_hp` |
+| 血条改 MC 样式 | SCP HUD 是自定义长条 | `scripts/ui/hud.gd` 左上状态面板改成 **10 颗 MC 红心**（`assets/textures/ui/heart_full/half/bg.png`），按 `hp/max_hp` 比例显示满/半/空心，旁边小字显示 `当前/上限`（彩蛋 3000 血也能读数），血量 ≤25% 红心变红 | `docs/verify/new_dorm_corridor.png`；headless：10 颗心、半血 5 颗满心 |
+| 主界面 UI 照肉鸽（MC 风格） | SCP 主菜单是 Among Us 风格深色面板 | 重写 `scripts/ui/main_menu.gd`：`dirt.png` 放大 4 倍平铺做背景 + 暗角 + LED 图标行 + 描边绿色标题 + MC 九宫格按钮（`btn_normal/hover/disabled.png`）+ 左下版本号 + 底部操作提示；顺带修掉版本号显示成空 `v` 的问题 | `docs/verify/new_main_menu.png` |
+| 游戏内其它 UI 也统一 MC 风格 | 之前只换了主菜单和血条，HUD 面板/暂停/死亡/选择/结局/设置仍是青色圆角 Among Us 风 | 新增 `scripts/ui/mc_style.gd`（`class_name McStyle`）：九宫格按钮、硬边像素面板（圆角 0 / 2px 描边 / 无阴影）、描边文字、硬边进度条、4 倍泥土背景。`hud.gd` 的 `_panel_style/_label/_bar` 全部改走 McStyle，暂停菜单改名「游戏菜单」+ 泥土背景，死亡界面改 MC 的「你死了！」红字 + 泥土红罩，终端选择面板改 MC 对话框，结局界面改泥土背景；`settings_panel.gd` 同样 MC 化（泥土背景 + 灰面板 + 金色分组标题）；`inventory_slot.gd` 槽位改硬边 2px 白灰描边、hover 米白；快捷栏槽位改 MC 灰底方角。强调色由青色 `#63E6C4` 换成 MC 金 `#FFEB8C` | `docs/verify/new_pause_menu.png`、`new_death_screen.png`、`new_choice_panel.png`、`new_inventory_slots.png`、`new_settings_panel.png`、`new_dorm_corridor.png` |
 
 ---
 
@@ -99,7 +109,7 @@
 | 槽位化物品栏 / 背包（放置不前移、交换） | 完成 |
 | 收容强度 / 警报 / 污染幻觉 / 广播 | 完成 |
 | 三结局 / 存档 / 死亡重生（存档 v3） | 完成 |
-| HUD / 主菜单 / 死亡 / 暂停 / 选择 / 结局界面 | 完成 |
+| HUD / 主菜单 / 死亡 / 暂停 / 选择 / 结局界面（全部 MC 像素风格） | 完成 |
 | 设置系统（音量 / 灵敏度 / 按键绑定 / 恢复默认） | 完成 |
 | 手机虚拟摇杆与按键（可拖动布局） | 完成（剧情模式 + 肉鸽模式都有摇杆） |
 | 肉鸽模式（Minecraft Survivors 融合） | 完成（全流程 headless 验收通过） |
@@ -530,6 +540,7 @@ signal gate_state_changed(region_id: String, containment_id: String, open: bool)
   - 肉鸽的钻石/铁匠铺/解锁数据只在 `RogueState`，剧情模式完全不读取。
 - 修改肉鸽代码时注意：不要重新引入裸 `GameState`/`AudioManager`，否则会污染 SCP 剧情模式。
 - 肉鸽触屏：`rogue/scripts/ui/touch_joystick.gd` 挂在 `game_world.tscn` 的 `TouchJoystick` 节点，与 SCP 共用 `Settings` 的触屏开关 / 摇杆灵敏度 / `touch_layout` 位置；摇杆向量也写进 `Settings.joystick_vector`，由 `rogue/scripts/player/player.gd` 覆盖键盘输入。
+- 两套 MC 风格工具并存：肉鸽的 `rogue/scripts/ui/mc_ui_helper.gd`（`class_name McUiHelper`，点击音走 `RogueAudio`）和 SCP 的 `scripts/ui/mc_style.gd`（`class_name McStyle`，不发音，点击音由调用方用 `AudioManager`）。改 SCP 界面优先用 `McStyle`，别把 `McUiHelper` 引进来（会把点击音绑到肉鸽音频）。
 
 ### 12.7 本轮踩坑
 

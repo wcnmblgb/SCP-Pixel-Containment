@@ -73,6 +73,28 @@ func _ready() -> void:
 	randomize()
 	_load_item_db()
 	_reset_run_state()
+	# 击杀实体后回满血（普通实体走 entity_killed，Boss 死亡走 breach_cleared）
+	EventBus.entity_killed.connect(_on_entity_killed)
+	EventBus.breach_cleared.connect(_on_breach_cleared)
+
+
+func _on_entity_killed(_entity_id: String, _region_id: String, _grade: String) -> void:
+	heal_after_kill()
+
+
+func _on_breach_cleared(_region_id: String, _cid: String, _name: String) -> void:
+	heal_after_kill()
+
+
+func heal_after_kill() -> void:
+	## 击杀补偿：打完一个实体立刻回满血（剧情模式；肉鸽模式不共享该规则）
+	if suspended or dead:
+		return
+	if hp >= max_hp:
+		return
+	hp = max_hp
+	EventBus.emit_hp_changed(hp, max_hp)
+	EventBus.emit_toast("威胁解除：生命已回满")
 
 
 func _process(delta: float) -> void:
