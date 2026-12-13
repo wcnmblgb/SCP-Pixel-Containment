@@ -1,5 +1,6 @@
 # SCP：像素收容 — 接手文档
 
+> **最新接手入口：`docs/TAKEOVER-2026-12-13-latest.md`**（当前进度、验证命令、打包与签名、未完成项都在那份；本文是设计与架构手册）。
 > 最后更新：2026-12-13
 > 工程路径：`E:\mcgame\SCP-Pixel-Containment`
 > 引擎：Godot 4.7.2（`config_version=5`，GL Compatibility 渲染）
