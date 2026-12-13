@@ -10,7 +10,7 @@
 
 10 项原始需求全部完成并验收；在 12-13 做了两轮收尾：**P0 两项补验通过、肉鸽触屏补齐、加了 Konami 彩蛋、修了手机摇杆"一直走"、击杀回血、整块 UI 改成 Minecraft 像素风格**。代码已提交（`b94cd4f`），`ver/1.2/` 下的 APK 与 EXE 已重新导出、APK 使用自建发布密钥签名。
 
-> **12-13 追加修复（本轮）**：手机端点开背包后关不掉 —— 背包一打开就暂停游戏，而触控层在暂停时整层隐藏，虚拟「背包」键随之消失。已修：暂停时只保留「背包」键（点它关面板）+ 面板底部加「关闭」按钮 + 暂停键在背包开着时也用来关背包。SCP smoke / 肉鸽全流程回归 `FAILURES=[]`，截图 `docs/verify/new_inventory_slots.png`。**APK/EXE 尚未重新导出**（见 §10）。
+> **12-13 追加修复（本轮）**：手机端点开背包后关不掉 —— 背包一打开就暂停游戏，而触控层在暂停时整层隐藏，虚拟「背包」键随之消失。已修：暂停时只保留「背包」键（点它关面板）+ 面板底部加「关闭」按钮 + 暂停键在背包开着时也用来关背包。SCP smoke / 肉鸽全流程回归 `FAILURES=[]`，截图 `docs/verify/new_inventory_slots.png`。提交 `faf4dc1`，`ver/1.2/` 的 APK（versionCode 4）与 EXE 已重新导出。
 
 ---
 
@@ -31,6 +31,8 @@
 ## 3. 提交与工作区
 
 ```
+faf4dc1  fix(ui/touch): 手机端点开背包后关不掉（暂停时保留背包键 + 面板关闭按钮）
+acd8627  docs: 新增最新接手文档 TAKEOVER-2026-12-13-latest
 b94cd4f  fix(ui/手感): 摇杆松开归零 + 击杀回满血 + 全 UI 改 MC 像素风格
 daafff1  docs: 记录 29f96c6 提交号
 29f96c6  overhaul 2026-12-13: 10 项需求 + P0 复验 + 肉鸽触屏 + Konami 彩蛋
@@ -170,8 +172,8 @@ Godot 4.3+ 的签名配置**不在 `export_presets.cfg`**，在「编辑器 → 
 
 | 路径 | 时间 | 签名 |
 | --- | --- | --- |
-| `ver\1.2\SCP-Pixel-Containment.apk`（108 MB） | 12-13 11:20 | ✅ 自建 release（`CN=SCP Pixel Containment…`，SHA-256 `ac63ab41…`） |
-| `ver\1.2\SCP-Pixel-Containment.exe`（144 MB） | 12-13 11:21 | 不涉及 |
+| `ver\1.2\SCP-Pixel-Containment.apk`（108 MB，versionCode **4**） | 12-13 11:52 | ✅ 自建 release（`CN=SCP Pixel Containment…`，SHA-256 `ac63ab41…`） |
+| `ver\1.2\SCP-Pixel-Containment.exe`（144 MB） | 12-13 11:52 | 不涉及 |
 | `ver\1.1\*` | 12-13 10:28 / 11:09 | ⚠️ Godot 默认 debug 签名，已被 1.2 取代 |
 | `ver\0.1.1\*` | 12-12 | 旧版，仅存档参考 |
 
@@ -222,7 +224,7 @@ Godot 4.3+ 的签名配置**不在 `export_presets.cfg`**，在「编辑器 → 
 ## 10. 下一步建议顺序
 
 1. 实机打一遍从宿舍到 O5（5×5 个收容舱），重点看 Boss 血量/伤害/走廊宽度和摇杆手感（代码层已验，手感只能人试）。
-2. 手机装 `ver\1.2\SCP-Pixel-Containment.apk`，验证：摇杆推着走不粘、松手停、双指（摇杆+攻击）不串、击杀回满血、彩蛋、肉鸽模式能不能玩。
+2. 手机装 `ver\1.2\SCP-Pixel-Containment.apk`（versionCode 4，可直接覆盖安装），验证：摇杆推着走不粘、松手停、双指（摇杆+攻击）不串、**点「背包」开面板后能再用「背包」键 / 面板「关闭」按钮关掉**、击杀回满血、彩蛋、肉鸽模式能不能玩。
 3. 视需要补 P1 三项（专属美术 / 游荡怪 / 173-096-106 的档案行为）。
 4. 想清工程债就挑 P2-7（音量统一到 `Settings`）和 P2-8（按键绑定按模式分开）。
 5. 每次打包前改一次 `version/code`（现在 3）和版本号，避免手机端覆盖安装出问题。
