@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://dmvucm52rpsk2"]
+
+[ext_resource type="Script" uid="uid://ccdcys0klyl07" path="res://scripts/enemies/scp_131.gd" id="1_entity"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_entity"]
+size = Vector2(12, 10)
+
+[node name="Scp131" type="CharacterBody2D" unique_id=1110440781]
+collision_layer = 2
+collision_mask = 4
+script = ExtResource("1_entity")
+
+[node name="Shadow" type="Sprite2D" parent="." unique_id=362124811]
+z_index = -1
+position = Vector2(0, 8)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=918558513]
+hframes = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1835713335]
+position = Vector2(0, 5)
+shape = SubResource("RectangleShape2D_entity")

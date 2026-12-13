@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://ci6dr5lwxaar8"]
+
+[ext_resource type="Script" uid="uid://bnj20qctnmlad" path="res://scripts/world/pickup.gd" id="1_pickup"]
+[ext_resource type="Texture2D" uid="uid://dm1cow6tymd4t" path="res://assets/textures/items/apple.png" id="2_icon"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pickup"]
+size = Vector2(16, 16)
+
+[node name="Pickup" type="Area2D" unique_id=1095959532]
+script = ExtResource("1_pickup")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1075970545]
+texture = ExtResource("2_icon")
+
+[node name="PickupShape" type="CollisionShape2D" parent="." unique_id=1983262497]
+shape = SubResource("RectangleShape2D_pickup")

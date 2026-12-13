@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://ck1ntgvhiwaq2"]
+
+[ext_resource type="Script" uid="uid://clqsh68feel1r" path="res://scripts/player/player.gd" id="1_player"]
+[ext_resource type="Texture2D" uid="uid://idym4wdtsaij" path="res://assets/textures/entities/steve_sheet.png" id="2_sheet"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(10, 8)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
+radius = 16.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_attack"]
+size = Vector2(30, 18)
+
+[node name="Player" type="CharacterBody2D" unique_id=1918481204]
+collision_mask = 4
+script = ExtResource("1_player")
+
+[node name="Shadow" type="Sprite2D" parent="." unique_id=771737656]
+z_index = -1
+position = Vector2(0, 7)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1676573027]
+texture = ExtResource("2_sheet")
+hframes = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1255811730]
+position = Vector2(0, 6)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="InteractArea" type="Area2D" parent="." unique_id=1106795786]
+collision_layer = 0
+collision_mask = 8
+monitorable = false
+
+[node name="InteractShape" type="CollisionShape2D" parent="InteractArea" unique_id=1022420895]
+position = Vector2(0, 4)
+shape = SubResource("CircleShape2D_interact")
+
+[node name="AttackArea" type="Area2D" parent="." unique_id=938719225]
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+monitorable = false
+
+[node name="AttackShape" type="CollisionShape2D" parent="AttackArea" unique_id=399438199]
+position = Vector2(0, 4)
+shape = SubResource("RectangleShape2D_attack")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=132453635]
+zoom = Vector2(3.2, 3.2)
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0

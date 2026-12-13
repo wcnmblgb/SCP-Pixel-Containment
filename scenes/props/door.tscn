@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://b2vi502hd4iyh"]
+
+[ext_resource type="Script" uid="uid://cxrah5d0ev572" path="res://scripts/world/door.gd" id="1_door"]
+[ext_resource type="Texture2D" uid="uid://d7lac57gm78s" path="res://assets/textures/blocks/oak_door_bottom.png" id="2_bottom"]
+[ext_resource type="Texture2D" uid="uid://b0m46l47eyxw5" path="res://assets/textures/blocks/oak_door_top.png" id="3_top"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
+size = Vector2(16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_block"]
+size = Vector2(16, 16)
+
+[node name="Door" type="Area2D" unique_id=2051165296]
+script = ExtResource("1_door")
+
+[node name="Top" type="Sprite2D" parent="." unique_id=486088974]
+position = Vector2(0, -16)
+texture = ExtResource("3_top")
+
+[node name="Visual" type="Sprite2D" parent="." unique_id=1758286332]
+texture = ExtResource("2_bottom")
+
+[node name="InteractShape" type="CollisionShape2D" parent="." unique_id=1150868742]
+shape = SubResource("RectangleShape2D_door")
+
+[node name="Blocker" type="StaticBody2D" parent="." unique_id=526702112]
+collision_layer = 4
+collision_mask = 0
+
+[node name="BlockShape" type="CollisionShape2D" parent="Blocker" unique_id=429017775]
+shape = SubResource("RectangleShape2D_block")

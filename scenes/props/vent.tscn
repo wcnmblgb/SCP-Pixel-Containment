@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://jf3a1qr6pnwf"]
+
+[ext_resource type="Script" uid="uid://b3icfyym3we5s" path="res://scripts/world/vent.gd" id="1_vent"]
+[ext_resource type="Texture2D" uid="uid://dl70sa8cx31c1" path="res://assets/textures/blocks/dirt.png" id="2_dirt"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vent"]
+size = Vector2(18, 18)
+
+[node name="Vent" type="Area2D" unique_id=301967552]
+script = ExtResource("1_vent")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=546936643]
+modulate = Color(0.35, 0.32, 0.3, 1)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("2_dirt")
+
+[node name="VentShape" type="CollisionShape2D" parent="." unique_id=1623409589]
+shape = SubResource("RectangleShape2D_vent")

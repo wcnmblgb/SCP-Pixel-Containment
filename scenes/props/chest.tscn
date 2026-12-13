@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://wlfb51leekje"]
+
+[ext_resource type="Script" uid="uid://ctxif7mrsj2s8" path="res://scripts/world/chest.gd" id="1_chest"]
+[ext_resource type="Texture2D" uid="uid://cbnoq6om2uir3" path="res://assets/textures/items/chest.png" id="2_chest_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_chest"]
+size = Vector2(16, 16)
+
+[node name="Chest" type="Area2D" unique_id=845832162]
+script = ExtResource("1_chest")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1727442147]
+texture = ExtResource("2_chest_tex")
+
+[node name="InteractShape" type="CollisionShape2D" parent="." unique_id=794046026]
+shape = SubResource("RectangleShape2D_chest")

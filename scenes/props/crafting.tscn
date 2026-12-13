@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://bufdtj6afi1l0"]
+
+[ext_resource type="Script" uid="uid://gwhxhusu0hjt" path="res://scripts/world/crafting.gd" id="1_crafting"]
+[ext_resource type="Texture2D" uid="uid://j4yse8wyunds" path="res://assets/textures/items/anvil.png" id="2_anvil"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_craft"]
+size = Vector2(16, 16)
+
+[node name="Crafting" type="Area2D" unique_id=836179090]
+script = ExtResource("1_crafting")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=644498962]
+texture = ExtResource("2_anvil")
+
+[node name="InteractShape" type="CollisionShape2D" parent="." unique_id=1984682010]
+shape = SubResource("RectangleShape2D_craft")

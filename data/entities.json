@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "scp_173": {
+      "name": "SCP-173", "grade": "A", "hp": 99999, "unkillable": true,
+      "threat": "A", "behavior": "blink", "regions": ["light"],
+      "blink_delay": 0.5, "neck_damage": 100,
+      "containment_kill": 0,
+      "desc": "混凝土花生头人形。视线中断 0.5 秒内瞬移，扭脖伤害 100。"
+    },
+    "scp_096": {
+      "name": "SCP-096", "grade": "S", "hp": 99999, "unkillable": true,
+      "threat": "S", "behavior": "chase_wall", "regions": ["heavy"],
+      "chase_time": 60.0, "contact_kill": true,
+      "containment_kill": 0,
+      "desc": "苍白瘦长人形。看到脸后穿墙追逐 60 秒，接触即死。"
+    },
+    "scp_106": {
+      "name": "SCP-106", "grade": "S", "hp": 99999, "unkillable": true,
+      "threat": "S", "behavior": "corrode", "regions": ["heavy", "power"],
+      "corrode_time": 3.0, "drag_damage": 35, "slow": 0.4,
+      "containment_kill": 0,
+      "desc": "黑紫腐蚀老人。3 秒腐蚀一格方块，拖入口袋次元。"
+    },
+    "scp_049": {
+      "name": "SCP-049", "grade": "A", "hp": 300,
+      "threat": "A", "behavior": "plague", "regions": ["heavy", "light"],
+      "contact_damage": 25, "convert_time": 10.0,
+      "containment_kill": 10,
+      "desc": "瘟疫医生。接触即倒地，10 秒后转化为049-2。"
+    },
+    "scp_939": {
+      "name": "SCP-939", "grade": "B", "hp": 90,
+      "threat": "B", "behavior": "voice_hunt", "regions": ["power"],
+      "bite": 30, "amnesia": 20.0, "speed": 70.0,
+      "containment_kill": 5,
+      "desc": "红色无眼狼形。模仿语音引诱，咬伤 30，气雾致失忆 20 秒。"
+    },
+    "mtf": {
+      "name": "MTF 九尾狐", "grade": "B", "hp": 60,
+      "threat": "B", "behavior": "mtf", "regions": ["light", "heavy", "power"],
+      "rifle_damage": 20, "rifle_interval": 1.2, "speed": 55.0,
+      "containment_kill": 5,
+      "desc": "黑色战术方块人。步枪每发 20 伤害，优先攻击 SCP。"
+    },
+    "scp_131": {
+      "name": "SCP-131", "grade": "C", "hp": 40,
+      "threat": "C", "behavior": "warn", "regions": ["light", "heavy"],
+      "warn_time": 10.0, "flee": true, "speed": 40.0,
+      "containment_kill": 0,
+      "desc": "两个大眼圆球。无攻击，提前 10 秒预警危险。"
+    },
+    "scp_049_2": {
+      "name": "SCP-049-2", "grade": "C", "hp": 45,
+      "threat": "C", "behavior": "zombie", "regions": [],
+      "melee": 12, "speed": 40.0,
+      "containment_kill": 2,
+      "desc": "被049转化的活尸，缓慢追击。"
+    },
+    "flesh_beast": {
+      "name": "血肉实体", "grade": "A", "hp": 120,
+      "threat": "A", "behavior": "flesh", "regions": [],
+      "melee": 20, "speed": 60.0, "rare_drop": "scp148_alloy",
+      "containment_kill": 5,
+      "desc": "SCP-427 魔药召唤的血肉实体，击杀可掉落稀有材料。"
+    }
+  }
+}

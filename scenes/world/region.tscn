@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://cb0e1fbq2lfa0"]
+
+[ext_resource type="Script" uid="uid://bs0ten13apc3j" path="res://scripts/world/region.gd" id="1_region"]
+
+[node name="Region" type="Node2D" unique_id=383589833]
+script = ExtResource("1_region")
+
+[node name="Floor" type="TileMapLayer" parent="." unique_id=258209852]
+z_index = -20
+
+[node name="Walls" type="TileMapLayer" parent="." unique_id=451980700]
+z_index = -10
+
+[node name="Shadows" type="Node2D" parent="." unique_id=108887696]
+
+[node name="Props" type="Node2D" parent="." unique_id=1869514659]
+
+[node name="Colliders" type="StaticBody2D" parent="." unique_id=146704283]
+collision_layer = 4
+collision_mask = 0
