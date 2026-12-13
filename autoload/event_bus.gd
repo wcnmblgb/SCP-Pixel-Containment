@@ -10,6 +10,7 @@ signal player_respawned()
 
 # 物品与交互
 signal inventory_changed()
+signal inventory_toggled(open: bool)  # 背包面板开关（触屏按键据此在暂停时保留「背包」键）
 signal item_used(item_id: String, ok: bool, message: String)
 signal item_picked(item_id: String)
 signal item_dropped(item_id: String, count: int)

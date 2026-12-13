@@ -538,8 +538,12 @@ func _process(delta: float) -> void:
 		_update_held_position()
 	if Input.is_action_just_pressed("inventory"):
 		_toggle_inventory()
-	if Input.is_action_just_pressed("pause") and not _inventory_open:
-		_toggle_pause()
+	if Input.is_action_just_pressed("pause"):
+		# 背包开着时，暂停键（手机上的「暂停」虚拟键 / Esc）先用来关背包
+		if _inventory_open:
+			_toggle_inventory()
+		else:
+			_toggle_pause()
 	if GameState.dead and Input.is_key_pressed(KEY_R):
 		_on_revive_pressed()
 
@@ -679,7 +683,7 @@ func _build_inventory_screen(root: Control) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(title)
 
-	var sub := _label("点击物品拾起 → 点击物品栏/背包目标格放下 · 放进物品栏后按 1-9 使用 · 拖出面板外松手丢弃 · Tab 关闭", 10, Color(0.62, 0.68, 0.74))
+	var sub := _label("点击物品拾起 → 点击物品栏/背包目标格放下 · 放进物品栏后按 1-9 使用 · 拖出面板外松手丢弃", 10, Color(0.62, 0.68, 0.74))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(sub)
 
@@ -699,6 +703,15 @@ func _build_inventory_screen(root: Control) -> void:
 	_inv_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(_inv_message)
 
+	# 关闭按钮：手机端没有 Tab 键，且背包打开时虚拟按键会被暂停逻辑收起，
+	# 必须给一个面板内的关闭入口，否则点开背包后关不掉
+	var footer := HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	var close_button := _mc_button("关闭（Tab / 暂停键）", Vector2(220, 38), 15)
+	close_button.pressed.connect(_toggle_inventory)
+	footer.add_child(close_button)
+	vbox.add_child(footer)
+
 
 func _toggle_inventory() -> void:
 	if _inventory_layer == null or GameState.dead:
@@ -712,6 +725,7 @@ func _toggle_inventory() -> void:
 	_inventory_open = not _inventory_open
 	_inventory_layer.visible = _inventory_open
 	get_tree().paused = _inventory_open
+	EventBus.inventory_toggled.emit(_inventory_open)
 	if _inventory_open:
 		_inv_message.text = ""
 		_refresh_inventory_panel()

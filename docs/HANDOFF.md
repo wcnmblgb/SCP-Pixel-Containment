@@ -26,7 +26,7 @@
 **新增功能**
 
 - **双栏背包**：物品栏（初始 5 格，每下潜一层 +1，最多 9 格，对应数字键 1-9）+ 背包（27 格 9x3）。功能类自动进物品栏，道具/合成类自动进背包，可手动互转。
-- **MC 风格背包面板**：Tab/I 打开（暂停），46x46 槽位网格，**无任何按钮**；点击物品立即拿起（原格清空、图标跟鼠标）→ 点击目标格放下；按住拖到目标格松手同样生效；拖出面板外松手丢弃；关闭面板自动把手上物品放回。
+- **MC 风格背包面板**：Tab/I 打开（暂停），46x46 槽位网格，除底部一个「关闭」按钮外没有其它按钮（手机端必备出口）；点击物品立即拿起（原格清空、图标跟鼠标）→ 点击目标格放下；按住拖到目标格松手同样生效；拖出面板外松手丢弃；关闭面板自动把手上物品放回。
 - **使用限制**：物品必须放进物品栏后按 1-9 使用，背包内不能直接“用”。
 - **丢弃与拾取**：Q 键丢物品栏第 1 件（或面板拖出丢弃）；掉落物在地上悬浮 + 绕竖轴自转，靠近显示「E 拾取 xxx」，捡起后按分类自动入栏。
 - **死亡重置扩容**：重生时物品栏回到 5 格，第 6 格起的物品转入背包（背包满则留在物品栏避免丢失），本轮扩容进度清零。
@@ -45,7 +45,7 @@
 | 每层从左走到右、至少 5 个 SCP | 重写 `data/regions.json`（由 `_work/gen_regions.py` 生成）：56x17 长条地图，左边 `P` 出生点，中间 3 格高走廊，左右交替 5 个收容舱，右侧 `X` 出口门。每舱一个 `!` 触发区 + `G` 闸门 + `S` 实体锚点，全部写在 `containments` 数组里 | `docs/verify/new_dorm_corridor.png`（可见两道铁闸门）；headless 断言 `containment_defs.size() == 5` |
 | 靠近收容触发强制开门 + 单次 Boss + 封锁墙 | `breach_trigger.tscn`（Area2D mask=1）检测玩家 → `EventBus.breach_zone_entered` → `GameController._start_breach()`：`Door.force_open()` 无视门禁、生成 Boss、顶部 Boss 血条、广播；`active_breach` 保证同一时间只有一个；击杀 → `breach_cleared` → 闸门升起 + 标记 `breach_<region>_<cid>=cleared` 存档 | headless：触发、门开、Boss 血条事件、闸门开启、第二次触发可用 |
 | 设置：音量/灵敏度/按键绑定，各成一项，暂停可调 | 新增 autoload `Settings`（`autoload/settings.gd`，`user://settings.json`）+ `scripts/ui/settings_panel.gd`：主音量 / BGM / 音效三条滑块（走 Master、BGM、SFX 总线，暂停时依然实时生效）、鼠标灵敏度（镜头前探距离）、摇杆灵敏度、触屏开关、按键绑定（逐动作按钮，按下新键即绑定，Esc 取消）、恢复默认。主菜单和暂停菜单都有入口 | `docs/verify/new_settings_panel.png`；headless：音量写入、InputMap 重绑定生效 |
-| 手机虚拟摇杆与按键，可调位置 | `scripts/ui/touch_controls.gd`（HUD 内实例化，暂停/开背包时自动隐藏）：左下摇杆 + 攻击/交互/背包/丢弃/暂停按钮；设置里「编辑按键位置」进入编辑态（黄色边框 + 「拖动」提示 + 「保存布局」），位置归一化存进 `Settings.touch_layout`，可恢复默认 | `docs/verify/new_touch_controls.png`、`new_touch_editing.png` |
+| 手机虚拟摇杆与按键，可调位置 | `scripts/ui/touch_controls.gd`（HUD 内实例化，暂停时自动隐藏，**但背包面板打开时只保留「背包」键**，否则手机上没法关背包）：左下摇杆 + 攻击/交互/背包/丢弃/暂停按钮；设置里「编辑按键位置」进入编辑态（黄色边框 + 「拖动」提示 + 「保存布局」），位置归一化存进 `Settings.touch_layout`，可恢复默认 | `docs/verify/new_touch_controls.png`、`new_touch_editing.png`；headless：背包打开后触控层与「背包」键仍可见、其它键隐藏、点「背包」键能关面板 |
 | 新增肉鸽模式 | 把 `Webbear0/Minecraft-Survivors`（Godot 4.7，60 脚本/35 场景）整体并入 `res://rogue/`，autoload 重命名为 `RogueState`/`RogueAudio`（避免与 `GameState`/`AudioManager` 冲突），资源增量合并进 `assets/`（不覆盖已有 SCP 贴图）。主菜单新增「肉鸽模式：我的世界幸存者」；肉鸽主菜单新增「返回《SCP：像素收容》」。进入肉鸽时 `GameState.suspended = true` 挂起收容模式的计时/污染/收容逻辑，**局外钻石/铁匠铺进度只存在于 `RogueState`，不会流入剧情模式** | `docs/verify/new_rogue_menu.png`；headless：`game_world.tscn` 实例化并跑 180 帧无报错，敌人生成正常 |
 
 ### 1.3 2026-12-13 收尾（P0 复验 + 肉鸽触屏 + 彩蛋 + 手机手感反馈修复）
@@ -274,7 +274,7 @@ O5 应急室 `protocol` 终端弹出 `show_choice("应急收容协议", [restart
 - 自动分类：`items.json` 的 `type` 属于 `keycard/tool/taser/chains/hat/ring/helmet/protocol` 算功能类 → 物品栏；其余（`heal/heal_buff/cure/battery/amnestic/material/summon_potion/panacea`）算道具/合成类 → 背包。首选容器满时自动落到另一个，两边都满则 `add_item` 返回 false（拾取物/箱子不会消失）。
 - `move_item(item_id, to_hotbar)` 手动互转；`drop_item(item_id, count)` 移除并 `EventBus.item_dropped`，`GameController.spawn_drop` 在玩家面前（目标格是墙则脚下）生成 `pickup.tscn`。
 - 掉落物：悬浮 + 横向压扁/镜像翻转模拟绕竖轴自转；`collision_layer = 8`，加入 `interactable` 组，靠近显示“E 拾取 xxx”，按 E 拾取后按分类自动入栏（背包满则保留在地上）。
-- 背包面板（`hud.gd` 的 `_build_inventory_screen`）：**Tab / I** 开关，打开时暂停游戏；MC 风格 46x46 槽位网格（物品栏 5-9 格 + 背包 27 格 9x3），**没有任何操作按钮**。交互是 MC 式：
+- 背包面板（`hud.gd` 的 `_build_inventory_screen`）：**Tab / I** 开关，打开时暂停游戏；MC 风格 46x46 槽位网格（物品栏 5-9 格 + 背包 27 格 9x3），除底部「关闭（Tab / 暂停键）」按钮外没有其它操作按钮。交互是 MC 式：
   - 点击物品格 → 立即从容器取出（原格变空），图标跟随鼠标；
   - 点击物品栏/背包的目标格 → 放下（`GameState.place_item`），目标满则放回原处；
   - 按住从一格拖到另一格松手 = 同上放下（HUD `_input` 用松手时悬停的槽位判断）；

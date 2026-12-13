@@ -8,6 +8,7 @@ const BASE_RADIUS := 52.0
 var _pads: Dictionary = {}
 var _save_button: Button
 var _edit_hint: Label
+var _inventory_open := false
 
 
 class TouchPad extends Control:
@@ -161,6 +162,7 @@ func _ready() -> void:
 	Settings.touch_layout_changed.connect(_apply_layout)
 	Settings.bindings_changed.connect(_refresh_captions)
 	Settings.settings_changed.connect(_refresh_captions)
+	EventBus.inventory_toggled.connect(_on_inventory_toggled)
 	_apply_layout()
 	_update_visibility()
 
@@ -212,13 +214,38 @@ func _build() -> void:
 func _on_pad_action(action: String) -> void:
 	if action == "":
 		return
+	# 背包打开时游戏是暂停的：只允许「背包」键继续生效用来关闭面板，
+	# 否则暂停期间按攻击/交互会往 InputMap 里塞动作
+	if get_tree().paused and not (action == "inventory" and _inventory_open):
+		return
 	Input.action_press(action)
 	await get_tree().create_timer(0.09).timeout
 	Input.action_release(action)
 
 
+func _on_inventory_toggled(open: bool) -> void:
+	_inventory_open = open
+	_update_visibility()
+
+
 func _on_pad_dragged(key: String, normalized: Vector2) -> void:
 	Settings.move_touch_control(key, normalized.x, normalized.y)
+
+
+## 触控层是否显示：除背包面板打开（此时需要「背包」键关面板）外，暂停一律收起
+func _should_show() -> bool:
+	if not Settings.touch_enabled or GameState.dead:
+		return false
+	return not get_tree().paused or _inventory_open
+
+
+## 单个按键是否显示：暂停中（背包开着）只保留能关面板的「背包」键
+func _pad_should_show(pad: TouchPad) -> bool:
+	if not _should_show():
+		return false
+	if get_tree().paused:
+		return pad.action == "inventory"
+	return true
 
 
 func _apply_layout() -> void:
@@ -238,11 +265,13 @@ func _apply_layout() -> void:
 
 
 func _update_visibility() -> void:
-	var show := Settings.touch_enabled and not get_tree().paused and not GameState.dead
+	var show := _should_show()
 	visible = show
 	for key in _pads:
-		(_pads[key] as TouchPad).editing = Settings.touch_editing
-		(_pads[key] as TouchPad).queue_redraw()
+		var pad: TouchPad = _pads[key]
+		pad.visible = _pad_should_show(pad)
+		pad.editing = Settings.touch_editing
+		pad.queue_redraw()
 	if _save_button != null:
 		_save_button.visible = show and Settings.touch_editing
 		var vp := get_viewport().get_visible_rect().size
@@ -267,12 +296,12 @@ func _refresh_captions() -> void:
 
 func _process(_delta: float) -> void:
 	# 设置里切换开关/编辑模式/打开背包或暂停时实时同步
-	var want := Settings.touch_enabled and not get_tree().paused and not GameState.dead
+	var want := _should_show()
 	var editing := Settings.touch_editing
 	if visible != want:
 		visible = want
 	# 隐藏 / 编辑布局 / 暂停时摇杆必须归零，否则人物会带着旧方向一直走
-	if not want or editing:
+	if not want or editing or get_tree().paused:
 		Settings.set_joystick_vector(Vector2.ZERO)
 		for key in _pads:
 			var pad: TouchPad = _pads[key]
@@ -280,6 +309,11 @@ func _process(_delta: float) -> void:
 				pad.reset_input()
 	for key in _pads:
 		var pad: TouchPad = _pads[key]
+		var pad_visible := _pad_should_show(pad)
+		if pad.visible != pad_visible:
+			pad.visible = pad_visible
+			if not pad_visible:
+				pad.reset_input()
 		if pad.editing != editing:
 			pad.editing = editing
 			pad.queue_redraw()
