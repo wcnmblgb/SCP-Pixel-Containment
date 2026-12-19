@@ -1,143 +1,143 @@
 {
   "items": {
-    "card_d": {
-      "name": "D级门禁卡", "grade": "D", "type": "keycard", "level": "d",
-      "icon": "res://assets/textures/items/emerald.png", "tint": "#E08040",
-      "desc": "开启D级宿舍与部分轻收容门，无法进入研究员区。", "stack": 1
-    },
-    "card_researcher": {
-      "name": "研究员门禁卡", "grade": "C", "type": "keycard", "level": "researcher",
-      "icon": "res://assets/textures/items/emerald.png", "tint": "#4A9BE0",
-      "desc": "开启轻收容区与办公室；红警报时部分门锁死。", "stack": 1
-    },
-    "card_mtf": {
-      "name": "MTF队长卡", "grade": "B", "type": "keycard", "level": "mtf",
-      "icon": "res://assets/textures/items/emerald.png", "tint": "#D04040",
-      "desc": "开启重收容区与武器库；持有会被MTF系统标记。", "stack": 1
-    },
-    "card_o5": {
-      "name": "O5门禁卡", "grade": "S", "type": "keycard", "level": "o5",
-      "icon": "res://assets/textures/items/emerald.png", "tint": "#D8C060",
-      "desc": "开启O5应急室并启动最终协议；携带时吸引MTF。", "stack": 1
-    },
-    "multitool": {
-      "name": "基金会多功能工具", "grade": "B", "type": "tool",
-      "icon": "res://assets/textures/items/iron_axe.png",
-      "durability": 100, "use_cost": 5,
-      "desc": "可开门、拆通风口、维修发电机，每次使用消耗 5 耐久。", "stack": 1
-    },
-    "taser": {
-      "name": "电击枪", "grade": "B", "type": "taser",
-      "icon": "res://assets/textures/items/trident.png",
-      "damage": 15, "stun": 2.0, "charges": 3, "max_charges": 3,
-      "desc": "对D级与MTF造成 15 伤害并眩晕 2 秒；对SCP-173无效。", "stack": 1
-    },
-    "chains": {
-      "name": "收容锁链", "grade": "A", "type": "chains",
-      "icon": "res://assets/textures/items/chainmail_chestplate.png",
-      "bind": 3.0,
-      "desc": "束缚小型SCP实体 3 秒，仅能使用一次；对Keter级无效。", "stack": 1
-    },
-    "amnestic_spray": {
-      "name": "记忆消除喷雾", "grade": "A", "type": "amnestic",
-      "icon": "res://assets/textures/items/experience_bottle.png",
-      "minutes": 5, "contamination": 20, "chat": true,
-      "desc": "清除最近 5 分钟地图标记与聊天记录，自身污染 +20。", "stack": 1
-    },
-    "scp268_hat": {
-      "name": "SCP-268 遗忘帽", "grade": "A", "type": "hat",
-      "icon": "res://assets/textures/items/leather_chestplate.png",
-      "invisible": 30.0, "cooldown": 300.0, "contamination": 15,
-      "desc": "实体忽略玩家 30 秒，冷却 300 秒，污染 +15。", "stack": 1
-    },
-    "scp714_ring": {
-      "name": "SCP-714 玉戒指", "grade": "A", "type": "ring",
-      "icon": "res://assets/textures/items/emerald.png", "tint": "#60E0A0",
-      "poison": 0.5,
-      "desc": "佩戴时免疫精神控制与认知危害，但每秒 0.5 点中毒。", "stack": 1
-    },
-    "scp500_pill": {
-      "name": "SCP-500 万能药", "grade": "S", "type": "panacea",
-      "icon": "res://assets/textures/items/apple_golden.png",
-      "immunity": 120.0,
-      "desc": "治愈所有负面效果，120 秒内免疫新负面；全站仅 1 粒。", "stack": 1
-    },
-    "scp427_potion": {
-      "name": "SCP-427 爱情魔药", "grade": "S", "type": "summon_potion",
-      "icon": "res://assets/textures/items/lingering_potion_poison.png",
-      "contamination": 40, "spawn": "flesh_beast",
-      "desc": "饮用后生成敌对血肉实体，强度A，可掉落稀有材料，污染 +40。", "stack": 1
-    },
-    "scrap_iron": {
-      "name": "回收铁锭", "grade": "C", "type": "material", "tier": "iron",
-      "icon": "res://assets/textures/items/iron_ingot.png",
-      "desc": "从废墟与废弃箱柜里回收的铁锭，基础合成材料。合成台 3 个 -> 医疗包。", "stack": 9
-    },
-    "scp148_alloy": {
-      "name": "SCP-148 心灵遮断合金", "grade": "A", "type": "material", "tier": "diamond",
-      "icon": "res://assets/textures/items/diamond.png",
-      "desc": "高纯度晶体合金。合成台 3 个 -> 心灵遮断头盔（免疫认知危害）。", "stack": 6
-    },
-    "netherite_alloy": {
-      "name": "下界合金残片", "grade": "S", "type": "material", "tier": "netherite",
-      "icon": "res://assets/textures/items/netherite_ingot.png",
-      "desc": "最稀有的收容材料，只有深层 SCP 才会脱落。合成台 3 个 -> 下界合金遮断头盔。", "stack": 3
-    },
-    "scp148_helmet": {
-      "name": "心灵遮断头盔", "grade": "A", "type": "helmet",
-      "icon": "res://assets/textures/items/iron_chestplate.png", "tint": "#9090A8",
-      "speed_penalty": 0.1,
-      "desc": "佩戴后免疫认知危害，移动速度 -10%。", "stack": 1
-    },
-    "netherite_helmet": {
-      "name": "下界合金遮断头盔", "grade": "S", "type": "helmet",
-      "icon": "res://assets/textures/items/netherite_chestplate.png",
-      "speed_penalty": 0.0, "armor_bonus": 0.25, "speed_bonus": 0.1,
-      "desc": "最强的收容防护：免疫认知危害，受到伤害 -25%，移动速度 +10%。", "stack": 1
-    },
-    "alloy_tool": {
-      "name": "收容合金工具", "grade": "B", "type": "tool",
-      "icon": "res://assets/textures/items/diamond_axe.png",
-      "durability": 250, "use_cost": 2, "dig_speed": 2.0,
-      "desc": "挖掘与破坏速度 2 倍，耐久 250。", "stack": 1
-    },
-    "protocol_starter": {
-      "name": "应急收容协议启动器", "grade": "S", "type": "protocol",
-      "icon": "res://assets/textures/items/heavy_core.png",
-      "desc": "位于O5应急室，可重启全站收容或触发核爆。", "stack": 1
-    },
-    "medkit": {
-      "name": "医疗包", "grade": "B", "type": "heal",
-      "icon": "res://assets/textures/items/apple.png",
-      "heal": 40, "use_time": 3.0,
-      "desc": "恢复 40 生命，使用耗时 3 秒。", "stack": 3
-    },
-    "painkiller": {
-      "name": "止痛药", "grade": "C", "type": "heal_buff",
-      "icon": "res://assets/textures/items/apple.png", "tint": "#F0F0F0",
-      "heal": 15, "duration": 30.0,
-      "desc": "恢复 15 生命，30 秒内忽略减速。", "stack": 3
-    },
-    "purified_water": {
-      "name": "净化水", "grade": "C", "type": "cure",
-      "icon": "res://assets/textures/items/water.png",
-      "desc": "清除中毒与辐射，一次性。", "stack": 3
-    },
-    "battery": {
-      "name": "电池", "grade": "C", "type": "battery",
-      "icon": "res://assets/textures/items/redstone_dust.png",
-      "desc": "电击枪 +1 发，最多携带 3 个。", "stack": 3
-    },
-    "alloy_ingot": {
-      "name": "收容合金锭", "grade": "B", "type": "material", "tier": "gold",
-      "icon": "res://assets/textures/items/gold_ingot.png",
-      "desc": "镀金的收容合金锭。合成台 3 个 -> SCP-148 心灵遮断合金。", "stack": 6
-    },
-    "amnestic_agent": {
-      "name": "记忆消除剂", "grade": "A", "type": "amnestic",
-      "icon": "res://assets/textures/items/experience_bottle.png", "tint": "#A0D0FF",
-      "minutes": 10, "contamination": 20,
-      "desc": "清除 10 分钟内地图标记，污染 +20。", "stack": 1
-    }
+	"card_d": {
+	  "name": "D级门禁卡", "grade": "D", "type": "keycard", "level": "d",
+	  "icon": "res://assets/textures/items/emerald.png", "tint": "#E08040",
+	  "desc": "开启D级宿舍与部分轻收容门，无法进入研究员区。", "stack": 1
+	},
+	"card_researcher": {
+	  "name": "研究员门禁卡", "grade": "C", "type": "keycard", "level": "researcher",
+	  "icon": "res://assets/textures/items/emerald.png", "tint": "#4A9BE0",
+	  "desc": "开启轻收容区与办公室；红警报时部分门锁死。", "stack": 1
+	},
+	"card_mtf": {
+	  "name": "MTF队长卡", "grade": "B", "type": "keycard", "level": "mtf",
+	  "icon": "res://assets/textures/items/emerald.png", "tint": "#D04040",
+	  "desc": "开启重收容区与武器库；持有会被MTF系统标记。", "stack": 1
+	},
+	"card_o5": {
+	  "name": "O5门禁卡", "grade": "S", "type": "keycard", "level": "o5",
+	  "icon": "res://assets/textures/items/emerald.png", "tint": "#D8C060",
+	  "desc": "开启O5应急室并启动最终协议；携带时吸引MTF。", "stack": 1
+	},
+	"multitool": {
+	  "name": "基金会多功能工具", "grade": "B", "type": "tool",
+	  "icon": "res://assets/textures/items/iron_axe.png",
+	  "durability": 100, "use_cost": 5,
+	  "desc": "可开门、拆通风口、维修发电机，每次使用消耗 5 耐久。", "stack": 1
+	},
+	"taser": {
+	  "name": "电击枪", "grade": "B", "type": "taser",
+	  "icon": "res://assets/textures/items/trident.png",
+	  "damage": 15, "stun": 2.0, "charges": 3, "max_charges": 3,
+	  "desc": "对D级与MTF造成 15 伤害并眩晕 2 秒；对SCP-173无效。", "stack": 1
+	},
+	"chains": {
+	  "name": "收容锁链", "grade": "A", "type": "chains",
+	  "icon": "res://assets/textures/items/chainmail_chestplate.png",
+	  "bind": 3.0,
+	  "desc": "束缚小型SCP实体 3 秒，仅能使用一次；对Keter级无效。", "stack": 1
+	},
+	"amnestic_spray": {
+	  "name": "记忆消除喷雾", "grade": "A", "type": "amnestic",
+	  "icon": "res://assets/textures/items/experience_bottle.png",
+	  "minutes": 5, "contamination": 20, "chat": true,
+	  "desc": "清除最近 5 分钟地图标记与聊天记录，自身污染 +20。", "stack": 1
+	},
+	"scp268_hat": {
+	  "name": "SCP-268 遗忘帽", "grade": "A", "type": "hat",
+	  "icon": "res://assets/textures/items/leather_chestplate.png",
+	  "invisible": 30.0, "cooldown": 300.0, "contamination": 15,
+	  "desc": "实体忽略玩家 30 秒，冷却 300 秒，污染 +15。", "stack": 1
+	},
+	"scp714_ring": {
+	  "name": "SCP-714 玉戒指", "grade": "A", "type": "ring",
+	  "icon": "res://assets/textures/items/emerald.png", "tint": "#60E0A0",
+	  "poison": 0.5,
+	  "desc": "佩戴时免疫精神控制与认知危害，但每秒 0.5 点中毒。", "stack": 1
+	},
+	"scp500_pill": {
+	  "name": "SCP-500 万能药", "grade": "S", "type": "panacea",
+	  "icon": "res://assets/textures/items/apple_golden.png",
+	  "immunity": 120.0,
+	  "desc": "治愈所有负面效果，120 秒内免疫新负面；全站仅 1 粒。", "stack": 1
+	},
+	"scp427_potion": {
+	  "name": "SCP-427 爱情魔药", "grade": "S", "type": "summon_potion",
+	  "icon": "res://assets/textures/items/lingering_potion_poison.png",
+	  "contamination": 40, "spawn": "flesh_beast",
+	  "desc": "饮用后生成敌对血肉实体，强度A，可掉落稀有材料，污染 +40。", "stack": 1
+	},
+	"scrap_iron": {
+	  "name": "回收铁锭", "grade": "C", "type": "material", "tier": "iron",
+	  "icon": "res://assets/textures/items/iron_ingot.png",
+	  "desc": "从废墟与废弃箱柜里回收的铁锭，基础合成材料。合成台 3 个 -> 医疗包。", "stack": 9
+	},
+	"scp148_alloy": {
+	  "name": "SCP-148 心灵遮断合金", "grade": "A", "type": "material", "tier": "diamond",
+	  "icon": "res://assets/textures/items/diamond.png",
+	  "desc": "高纯度晶体合金。合成台 3 个 -> 心灵遮断头盔（免疫认知危害）。", "stack": 6
+	},
+	"netherite_alloy": {
+	  "name": "下界合金残片", "grade": "S", "type": "material", "tier": "netherite",
+	  "icon": "res://assets/textures/items/netherite_ingot.png",
+	  "desc": "最稀有的收容材料，只有深层 SCP 才会脱落。合成台 3 个 -> 下界合金遮断头盔。", "stack": 3
+	},
+	"scp148_helmet": {
+	  "name": "心灵遮断头盔", "grade": "A", "type": "helmet",
+	  "icon": "res://assets/textures/items/iron_chestplate.png", "tint": "#9090A8",
+	  "speed_penalty": 0.1,
+	  "desc": "佩戴后免疫认知危害，移动速度 -10%。", "stack": 1
+	},
+	"netherite_helmet": {
+	  "name": "下界合金遮断头盔", "grade": "S", "type": "helmet",
+	  "icon": "res://assets/textures/items/netherite_chestplate.png",
+	  "speed_penalty": 0.0, "armor_bonus": 0.25, "speed_bonus": 0.1,
+	  "desc": "最强的收容防护：免疫认知危害，受到伤害 -25%，移动速度 +10%。", "stack": 1
+	},
+	"alloy_tool": {
+	  "name": "收容合金工具", "grade": "B", "type": "tool",
+	  "icon": "res://assets/textures/items/diamond_axe.png",
+	  "durability": 250, "use_cost": 2, "dig_speed": 2.0,
+	  "desc": "挖掘与破坏速度 2 倍，耐久 250。", "stack": 1
+	},
+	"protocol_starter": {
+	  "name": "应急收容协议启动器", "grade": "S", "type": "protocol",
+	  "icon": "res://assets/textures/items/heavy_core.png",
+	  "desc": "位于O5应急室，可重启全站收容或触发核爆。", "stack": 1
+	},
+	"medkit": {
+	  "name": "医疗包", "grade": "B", "type": "heal",
+	  "icon": "res://assets/textures/items/apple.png",
+	  "heal": 40, "use_time": 3.0,
+	  "desc": "恢复 40 生命，使用耗时 3 秒。", "stack": 3
+	},
+	"painkiller": {
+	  "name": "止痛药", "grade": "C", "type": "heal_buff",
+	  "icon": "res://assets/textures/items/apple.png", "tint": "#F0F0F0",
+	  "heal": 15, "duration": 30.0,
+	  "desc": "恢复 15 生命，30 秒内忽略减速。", "stack": 3
+	},
+	"purified_water": {
+	  "name": "净化水", "grade": "C", "type": "cure",
+	  "icon": "res://assets/textures/items/water.png",
+	  "desc": "清除中毒与辐射，一次性。", "stack": 3
+	},
+	"battery": {
+	  "name": "电池", "grade": "C", "type": "battery",
+	  "icon": "res://assets/textures/items/redstone_dust.png",
+	  "desc": "电击枪 +1 发，最多携带 3 个。", "stack": 3
+	},
+	"alloy_ingot": {
+	  "name": "收容合金锭", "grade": "B", "type": "material", "tier": "gold",
+	  "icon": "res://assets/textures/items/gold_ingot.png",
+	  "desc": "镀金的收容合金锭。合成台 3 个 -> SCP-148 心灵遮断合金。", "stack": 6
+	},
+	"amnestic_agent": {
+	  "name": "记忆消除剂", "grade": "A", "type": "amnestic",
+	  "icon": "res://assets/textures/items/experience_bottle.png", "tint": "#A0D0FF",
+	  "minutes": 10, "contamination": 20,
+	  "desc": "清除 10 分钟内地图标记，污染 +20。", "stack": 1
+	}
   }
 }

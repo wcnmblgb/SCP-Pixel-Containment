@@ -55,6 +55,20 @@ var _dash_dir := Vector2.RIGHT
 var _mob_cd := 6.0
 var _aura_cd := 0.0
 var _stealth_t := 0.0
+# 灼烧光环（burn 行为）：数值可由收容舱配置的 aura_damage / aura_interval / aura_radius 覆盖
+var aura_damage := 3.0
+var aura_interval := 2.6
+var aura_radius := 32.0
+# Boss 行为参数（收容舱配置可用同名字段覆盖）
+var regen_ratio := 0.005        # regen：每秒回复最大生命比例（原 1.2% 太肉）
+var rage_boost := 0.25          # rage：残血时最多加速 25%（原 95% 追着跑不掉）
+var summon_interval := 11.0     # plague/possess/swarm：召小怪间隔
+var summon_count := 1
+var contact_interval := 1.6     # 接触攻击间隔秒数（原 1.0 秒一次，贴脸硬打必死）
+var dash_mult := 2.0            # dash（SCP-173）：冲刺速度倍率（原 3.4，再削到 2.0）
+var dash_interval := 3.2        # dash：冲刺冷却
+var dash_time := 0.26           # dash：冲刺持续秒数
+var dash_walk_ratio := 0.35     # dash：平时移速倍率
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var shadow: Sprite2D = $Shadow
@@ -142,12 +156,30 @@ func make_boss(data: Dictionary) -> void:
 	hp = max_hp
 	base_speed = float(data.get("speed", base_speed))
 	melee_damage = float(data.get("melee", melee_damage))
+	aura_damage = float(data.get("aura_damage", 3.0))
+	aura_interval = float(data.get("aura_interval", 2.6))
+	aura_radius = float(data.get("aura_radius", 32.0))
+	regen_ratio = float(data.get("regen_ratio", 0.005))
+	rage_boost = float(data.get("rage_boost", 0.25))
+	summon_count = int(data.get("summon_count", 2 if boss_behavior == "swarm" else 1))
+	summon_interval = float(data.get("summon_interval", 9.0 if boss_behavior == "swarm" else 11.0))
+	contact_interval = float(data.get("contact_interval", 1.6))
+	dash_mult = float(data.get("dash_mult", 2.0))
+	dash_interval = float(data.get("dash_interval", 3.2))
+	dash_time = float(data.get("dash_time", 0.26))
+	dash_walk_ratio = float(data.get("dash_walk_ratio", 0.35))
 	containment_kill = 0.0
 	sprite.scale = _base_scale * 1.35
 	_base_scale = sprite.scale
 	z_index = 2
 	if boss_behavior == "stealth":
 		sprite.modulate.a = 0.5
+	if boss_behavior == "burn":
+		# 生成后先给玩家一个接近的缓冲，不落地就立刻挨灼烧
+		_aura_cd = aura_interval
+	if boss_behavior in ["plague", "possess", "swarm"]:
+		# 生成后先等一个召唤周期，给玩家开场输出窗口
+		_mob_cd = summon_interval
 	queue_redraw()
 	EventBus.breach_hp_changed.emit(GameState.current_region, boss_key, hp, max_hp)
 
@@ -168,17 +200,17 @@ func _boss_behavior(delta: float) -> void:
 		"dash":
 			if _dash_time > 0.0:
 				_dash_time -= delta
-				velocity = _dash_dir * base_speed * 3.4 + _knockback
+				velocity = _dash_dir * base_speed * dash_mult + _knockback
 			else:
-				velocity = dir * base_speed * 0.45 + _knockback
+				velocity = dir * base_speed * dash_walk_ratio + _knockback
 				if _dash_cd <= 0.0:
-					_dash_cd = 2.4
-					_dash_time = 0.32
+					_dash_cd = dash_interval
+					_dash_time = dash_time
 					_dash_dir = dir
 					AudioManager.play("bow", -12, 1.4)
 		"rage":
 			var missing := 1.0 - clampf(hp / max_hp, 0.0, 1.0)
-			speed = base_speed * (1.0 + missing * 0.95)
+			speed = base_speed * (1.0 + missing * rage_boost)
 			velocity = dir * speed + _knockback
 		"stealth":
 			var phase := sin(_stealth_t * 2.2)
@@ -187,24 +219,25 @@ func _boss_behavior(delta: float) -> void:
 			velocity = dir * speed + _knockback
 		"corrode":
 			velocity = dir * speed + _knockback
-			if global_position.distance_to(target.global_position) < 40.0:
-				GameState.slow_time = maxf(GameState.slow_time, 1.5)
-				GameState.slow_ratio = 0.6
+			if global_position.distance_to(target.global_position) < 32.0:
+				GameState.slow_time = maxf(GameState.slow_time, 1.2)
+				GameState.slow_ratio = 0.75
 		"regen":
-			hp = minf(hp + max_hp * 0.012 * delta, max_hp)
+			hp = minf(hp + max_hp * regen_ratio * delta, max_hp)
 			queue_redraw()
 			velocity = dir * speed + _knockback
 		"burn":
 			velocity = dir * speed + _knockback
-			if _aura_cd <= 0.0 and global_position.distance_to(target.global_position) < 46.0:
-				_aura_cd = 1.4
-				GameState.damage(7.0, "灼烧")
+			# 周期灼烧脉冲：范围比近战距离短，玩家贴脸输出会吃到、拉远可躲
+			if _aura_cd <= 0.0 and global_position.distance_to(target.global_position) < aura_radius:
+				_aura_cd = aura_interval
+				GameState.damage(aura_damage, "灼烧")
 				_spawn_aura()
 		"plague", "possess", "swarm":
 			velocity = dir * speed + _knockback
 			if _mob_cd <= 0.0:
-				_mob_cd = 7.0 if boss_behavior != "swarm" else 8.0
-				_spawn_minions(2 if boss_behavior == "swarm" else 1)
+				_mob_cd = summon_interval
+				_spawn_minions(summon_count)
 		"lure":
 			# 忽快忽慢地逼近，制造“模仿声音”的压迫感
 			speed = base_speed * (1.5 if fmod(_stealth_t, 3.0) < 0.8 else 0.55)
@@ -273,7 +306,7 @@ func _try_contact_damage(target: Node2D) -> void:
 		return
 	if global_position.distance_to(target.global_position) > 22.0:
 		return
-	_touch_cd = 1.0
+	_touch_cd = contact_interval
 	_attack_feedback()
 	GameState.damage(melee_damage, display_name)
 	AudioManager.play("hurt", -8)

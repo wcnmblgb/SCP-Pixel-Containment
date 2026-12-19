@@ -140,7 +140,7 @@ func _toggle_konami() -> void:
 		hp = max_hp
 		damage_multiplier = KONAMI_DAMAGE_MULT
 		AudioManager.play("levelup", 0, 1.0)
-		EventBus.emit_toast("✦ 彩蛋触发 ↑↑↓↓←→←→BA：生命 ×30，伤害 ×10 ✦")
+		EventBus.emit_toast("魂斗罗秘籍已触发~")
 	else:
 		max_hp = base_max_hp
 		hp = minf(hp, max_hp)
