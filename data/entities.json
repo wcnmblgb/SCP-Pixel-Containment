@@ -1,109 +1,109 @@
 {
   "entities": {
-    "scp_173": {
-      "name": "SCP-173", "grade": "A", "hp": 99999, "unkillable": true,
-      "threat": "A", "behavior": "blink", "regions": ["light"],
-      "blink_delay": 0.5, "neck_damage": 100,
-      "containment_kill": 0,
-      "desc": "混凝土花生头人形。视线中断 0.5 秒内瞬移，扭脖伤害 100。"
-    },
-    "scp_096": {
-      "name": "SCP-096", "grade": "S", "hp": 99999, "unkillable": true,
-      "threat": "S", "behavior": "chase_wall", "regions": ["heavy"],
-      "chase_time": 60.0, "contact_kill": true,
-      "containment_kill": 0,
-      "desc": "苍白瘦长人形。看到脸后穿墙追逐 60 秒，接触即死。"
-    },
-    "scp_106": {
-      "name": "SCP-106", "grade": "S", "hp": 99999, "unkillable": true,
-      "threat": "S", "behavior": "corrode", "regions": ["heavy", "power"],
-      "corrode_time": 3.0, "drag_damage": 35, "slow": 0.4,
-      "containment_kill": 0,
-      "desc": "黑紫腐蚀老人。3 秒腐蚀一格方块，拖入口袋次元。"
-    },
-    "scp_049": {
-      "name": "SCP-049", "grade": "A", "hp": 300,
-      "threat": "A", "behavior": "plague", "regions": ["heavy", "light"],
-      "contact_damage": 25, "convert_time": 10.0,
-      "containment_kill": 10,
-      "desc": "瘟疫医生。接触即倒地，10 秒后转化为049-2。"
-    },
-    "scp_939": {
-      "name": "SCP-939", "grade": "B", "hp": 90,
-      "threat": "B", "behavior": "voice_hunt", "regions": ["power"],
-      "bite": 30, "amnesia": 20.0, "speed": 70.0,
-      "containment_kill": 5,
-      "desc": "红色无眼狼形。模仿语音引诱，咬伤 30，气雾致失忆 20 秒。"
-    },
-    "mtf": {
-      "name": "MTF 九尾狐", "grade": "B", "hp": 60,
-      "threat": "B", "behavior": "mtf", "regions": ["light", "heavy", "power"],
-      "rifle_damage": 20, "rifle_interval": 1.2, "speed": 55.0,
-      "containment_kill": 5,
-      "desc": "黑色战术方块人。步枪每发 20 伤害，优先攻击 SCP。"
-    },
-    "scp_131": {
-      "name": "SCP-131", "grade": "C", "hp": 40,
-      "threat": "C", "behavior": "warn", "regions": ["light", "heavy"],
-      "warn_time": 10.0, "flee": true, "speed": 40.0,
-      "containment_kill": 0,
-      "desc": "两个大眼圆球。无攻击，提前 10 秒预警危险。"
-    },
-    "scp_049_2": {
-      "name": "SCP-049-2", "grade": "C", "hp": 45,
-      "threat": "C", "behavior": "zombie", "regions": [],
-      "melee": 12, "speed": 40.0,
-      "containment_kill": 2,
-      "desc": "被049转化的活尸，缓慢追击。"
-    },
-    "flesh_beast": {
-      "name": "血肉实体", "grade": "A", "hp": 120,
-      "threat": "A", "behavior": "flesh", "regions": [],
-      "melee": 20, "speed": 60.0, "rare_drop": "scp148_alloy",
-      "containment_kill": 5,
-      "desc": "SCP-427 魔药召唤的血肉实体，击杀可掉落稀有材料。"
-    },
-    "scp_682": {
-      "name": "SCP-682 不灭孽蜥", "grade": "S", "hp": 600,
-      "threat": "S", "behavior": "regen", "regions": ["heavy", "power", "o5"],
-      "melee": 32, "speed": 60.0,
-      "containment_kill": 0,
-      "desc": "憎恶的巨型蜥蜴。极高生命并持续再生，只有持续输出才能压制。"
-    },
-    "scp_457": {
-      "name": "SCP-457 燃烧人", "grade": "A", "hp": 300,
-      "threat": "A", "behavior": "burn", "regions": ["dorm", "power"],
-      "melee": 24, "speed": 70.0,
-      "containment_kill": 0,
-      "desc": "燃烧的人形火焰，靠近会被灼烧，接触附带持续伤害。"
-    },
-    "scp_966": {
-      "name": "SCP-966 无形潜伏者", "grade": "A", "hp": 220,
-      "threat": "A", "behavior": "stealth", "regions": ["dorm", "light"],
-      "melee": 20, "speed": 92.0,
-      "containment_kill": 0,
-      "desc": "会周期性隐形的猎手，隐身时移动更快，需要预判它的位置。"
-    },
-    "scp_035": {
-      "name": "SCP-035 笑面面具", "grade": "A", "hp": 320,
-      "threat": "A", "behavior": "possess", "regions": ["light", "o5"],
-      "melee": 24, "speed": 66.0,
-      "containment_kill": 0,
-      "desc": "寄生于宿主的面具，会不断驱使被转化的傀儡围攻你。"
-    },
-    "scp_008": {
-      "name": "SCP-008 僵尸疫病", "grade": "A", "hp": 360,
-      "threat": "A", "behavior": "swarm", "regions": ["light", "power"],
-      "melee": 22, "speed": 60.0,
-      "containment_kill": 0,
-      "desc": "感染的源头，会持续孵化活尸群，必须尽快击杀本体。"
-    },
-    "scp_999": {
-      "name": "SCP-999 挠痒怪", "grade": "D", "hp": 50,
-      "threat": "D", "behavior": "friendly", "regions": [],
-      "melee": 0, "speed": 46.0,
-      "containment_kill": 0,
-      "desc": "橘色黏稠的友善实体，靠近它会让你心情变好。"
-    }
+	"scp_173": {
+	  "name": "SCP-173", "grade": "A", "hp": 99999, "unkillable": true,
+	  "threat": "A", "behavior": "blink", "regions": ["light"],
+	  "blink_delay": 0.5, "neck_damage": 100,
+	  "containment_kill": 0,
+	  "desc": "混凝土花生头人形。视线中断 0.5 秒内瞬移，扭脖伤害 100。"
+	},
+	"scp_096": {
+	  "name": "SCP-096", "grade": "S", "hp": 99999, "unkillable": true,
+	  "threat": "S", "behavior": "chase_wall", "regions": ["heavy"],
+	  "chase_time": 60.0, "contact_kill": true,
+	  "containment_kill": 0,
+	  "desc": "苍白瘦长人形。看到脸后穿墙追逐 60 秒，接触即死。"
+	},
+	"scp_106": {
+	  "name": "SCP-106", "grade": "S", "hp": 99999, "unkillable": true,
+	  "threat": "S", "behavior": "corrode", "regions": ["heavy", "power"],
+	  "corrode_time": 3.0, "drag_damage": 35, "slow": 0.4,
+	  "containment_kill": 0,
+	  "desc": "黑紫腐蚀老人。3 秒腐蚀一格方块，拖入口袋次元。"
+	},
+	"scp_049": {
+	  "name": "SCP-049", "grade": "A", "hp": 150,
+	  "threat": "A", "behavior": "plague", "regions": ["heavy", "light"],
+	  "contact_damage": 25, "convert_time": 10.0,
+	  "containment_kill": 10,
+	  "desc": "瘟疫医生。接触即倒地，10 秒后转化为049-2。"
+	},
+	"scp_939": {
+	  "name": "SCP-939", "grade": "B", "hp": 90,
+	  "threat": "B", "behavior": "voice_hunt", "regions": ["power"],
+	  "bite": 30, "amnesia": 20.0, "speed": 70.0,
+	  "containment_kill": 5,
+	  "desc": "红色无眼狼形。模仿语音引诱，咬伤 30，气雾致失忆 20 秒。"
+	},
+	"mtf": {
+	  "name": "MTF 九尾狐", "grade": "B", "hp": 60,
+	  "threat": "B", "behavior": "mtf", "regions": ["light", "heavy", "power"],
+	  "rifle_damage": 20, "rifle_interval": 1.2, "speed": 55.0,
+	  "containment_kill": 5,
+	  "desc": "黑色战术方块人。步枪每发 20 伤害，优先攻击 SCP。"
+	},
+	"scp_131": {
+	  "name": "SCP-131", "grade": "C", "hp": 40,
+	  "threat": "C", "behavior": "warn", "regions": ["light", "heavy"],
+	  "warn_time": 10.0, "flee": true, "speed": 40.0,
+	  "containment_kill": 0,
+	  "desc": "两个大眼圆球。无攻击，提前 10 秒预警危险。"
+	},
+	"scp_049_2": {
+	  "name": "SCP-049-2", "grade": "C", "hp": 20,
+	  "threat": "C", "behavior": "zombie", "regions": [],
+	  "melee": 8, "speed": 36.0,
+	  "containment_kill": 2,
+	  "desc": "被049转化的活尸，缓慢追击。"
+	},
+	"flesh_beast": {
+	  "name": "血肉实体", "grade": "A", "hp": 120,
+	  "threat": "A", "behavior": "flesh", "regions": [],
+	  "melee": 20, "speed": 60.0, "rare_drop": "scp148_alloy",
+	  "containment_kill": 5,
+	  "desc": "SCP-427 魔药召唤的血肉实体，击杀可掉落稀有材料。"
+	},
+	"scp_682": {
+	  "name": "SCP-682 不灭孽蜥", "grade": "S", "hp": 600,
+	  "threat": "S", "behavior": "regen", "regions": ["heavy", "power", "o5"],
+	  "melee": 32, "speed": 60.0,
+	  "containment_kill": 0,
+	  "desc": "憎恶的巨型蜥蜴。极高生命并持续再生，只有持续输出才能压制。"
+	},
+	"scp_457": {
+	  "name": "SCP-457 燃烧人", "grade": "A", "hp": 60,
+	  "threat": "A", "behavior": "burn", "regions": ["dorm", "power"],
+	  "melee": 10, "speed": 30.0,
+	  "containment_kill": 0,
+	  "desc": "燃烧的人形火焰，靠近会被灼烧，接触附带持续伤害。"
+	},
+	"scp_966": {
+	  "name": "SCP-966 无形潜伏者", "grade": "A", "hp": 110,
+	  "threat": "A", "behavior": "stealth", "regions": ["dorm", "light"],
+	  "melee": 20, "speed": 92.0,
+	  "containment_kill": 0,
+	  "desc": "会周期性隐形的猎手，隐身时移动更快，需要预判它的位置。"
+	},
+	"scp_035": {
+	  "name": "SCP-035 笑面面具", "grade": "A", "hp": 320,
+	  "threat": "A", "behavior": "possess", "regions": ["light", "o5"],
+	  "melee": 24, "speed": 66.0,
+	  "containment_kill": 0,
+	  "desc": "寄生于宿主的面具，会不断驱使被转化的傀儡围攻你。"
+	},
+	"scp_008": {
+	  "name": "SCP-008 僵尸疫病", "grade": "A", "hp": 360,
+	  "threat": "A", "behavior": "swarm", "regions": ["light", "power"],
+	  "melee": 22, "speed": 60.0,
+	  "containment_kill": 0,
+	  "desc": "感染的源头，会持续孵化活尸群，必须尽快击杀本体。"
+	},
+	"scp_999": {
+	  "name": "SCP-999 挠痒怪", "grade": "D", "hp": 50,
+	  "threat": "D", "behavior": "friendly", "regions": [],
+	  "melee": 0, "speed": 46.0,
+	  "containment_kill": 0,
+	  "desc": "橘色黏稠的友善实体，靠近它会让你心情变好。"
+	}
   }
 }

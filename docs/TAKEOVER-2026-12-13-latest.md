@@ -137,17 +137,17 @@ daafff1  docs: 记录 29f96c6 提交号
 
 ### 7.2 发布密钥（**必须长期保存**）
 
+> 开源仓库**不记录**发布密钥的密码、别名、指纹和本机路径；这些只保存在本机 Godot 编辑器设置 / 私有笔记里。
+
 | 项 | 值 |
 | --- | --- |
-| 文件 | `%APPDATA%\Godot\keystores\<release>.keystore` |
+| 文件 | `%APPDATA%\Godot\keystores\<release>.keystore`（仅本机保存，**绝不提交 git**） |
 | 类型 | PKCS12 |
-| Alias | `<alias>` |
-| 库密码 / 密钥密码 | `<redacted>`（两者相同，PKCS12 特性） |
-| SHA-256 | `<redacted>` |
+| Alias | 见私有记录 |
+| 库密码 / 密钥密码 | 见私有记录（不要把密码写进仓库） |
 | 有效期 | 10000 天 |
 
-> 以后更新 APK 必须用同一签名，否则手机装不上（只能先卸载，`user://` 存档会丢）。keystore 别提交 git。
-> ⚠️ 如果这个仓库将来要公开，先把本节密码删掉。
+> 以后更新 APK 必须用同一签名，否则手机装不上（只能先卸载，`user://` 存档会丢）。keystore 别提交 git，也不要把整目录打包上传（`.godot/export_credentials.cfg` 里也存有签名配置）。
 
 Godot 4.3+ 的签名配置**不在 `export_presets.cfg`**，在「编辑器 → 编辑器设置 → 导出 → Android」三栏：
 发布密钥库 / 发布密钥库用户名（alias）/ 发布密钥库密码（存于 `%APPDATA%\Godot\editor_settings-4.8.tres`）。
