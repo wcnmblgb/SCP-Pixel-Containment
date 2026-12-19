@@ -18,10 +18,7 @@ class Joystick extends Control:
 
 	func _draw() -> void:
 		var center := size * 0.5
-		draw_circle(center, radius, Color(0.1, 0.85, 0.72, 0.22))
-		draw_arc(center, radius, 0.0, TAU, 40, Color(0.63, 0.9, 0.8, 0.85), 2.0, true)
-		draw_circle(center + _knob, radius * 0.42, Color(1, 1, 1, 0.35))
-		draw_arc(center + _knob, radius * 0.42, 0.0, TAU, 24, Color(1, 1, 1, 0.7), 1.5, true)
+		McTouchStyle.draw_joystick(self, center, radius, _knob)
 		var font := ThemeDB.fallback_font
 		var w := font.get_string_size("移动", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		draw_string(font, center - Vector2(w * 0.5, -radius - 6.0), "移动",
@@ -87,7 +84,62 @@ class Joystick extends Control:
 		_release()
 
 
+class DashButton extends Control:
+	## 肉鸽翻滚/冲刺按钮：点按触发玩家的 try_roll_dash()，显示冷却
+	var radius := 30.0
+	var _pressing := false
+	var _touch_index := -1
+	var _touch_mode := false
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _draw() -> void:
+		var center := size * 0.5
+		var player := get_tree().get_first_node_in_group("player")
+		var cd_ratio := 0.0
+		if player != null and player.has_method("get_skill_cooldown_ratio"):
+			cd_ratio = player.call("get_skill_cooldown_ratio")
+		var label := "冲" if cd_ratio <= 0.0 else str(int(cd_ratio * 100))
+		McTouchStyle.draw_button(self, center, radius, label, _pressing, false, cd_ratio)
+		queue_redraw()
+
+	func _input(event: InputEvent) -> void:
+		if not is_visible_in_tree():
+			return
+		if event is InputEventScreenTouch or event is InputEventScreenDrag:
+			_touch_mode = true
+		if event is InputEventScreenTouch:
+			var touch := event as InputEventScreenTouch
+			if touch.pressed:
+				if _touch_index == -1 and get_global_rect().grow(radius * 0.35).has_point(touch.position):
+					_touch_index = touch.index
+					_pressing = true
+					_trigger()
+					get_viewport().set_input_as_handled()
+			elif touch.index == _touch_index:
+				_touch_index = -1
+				_pressing = false
+				get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and not DisplayServer.is_touchscreen_available() and not _touch_mode:
+			if event.button_index == MOUSE_BUTTON_LEFT and get_global_rect().has_point(event.position):
+				if event.pressed:
+					_trigger()
+				accept_event()
+
+	func _trigger() -> void:
+		var player := get_tree().get_first_node_in_group("player")
+		if player != null and player.has_method("try_roll_dash"):
+			var joy := Settings.get_joystick_vector()
+			player.call("try_roll_dash", joy)
+
+	func reset_input() -> void:
+		_touch_index = -1
+		_pressing = false
+
+
 var _pad: Joystick
+var _dash_btn: DashButton
 
 
 func _ready() -> void:
@@ -96,6 +148,9 @@ func _ready() -> void:
 	_pad = Joystick.new()
 	_pad.size = Vector2(PAD_SIZE, PAD_SIZE)
 	add_child(_pad)
+	_dash_btn = DashButton.new()
+	_dash_btn.size = Vector2(72, 72)
+	add_child(_dash_btn)
 	Settings.touch_layout_changed.connect(_apply_layout)
 	Settings.settings_changed.connect(_apply_layout)
 	_apply_layout()
@@ -113,12 +168,23 @@ func _apply_layout() -> void:
 	_pad.position = center - _pad.size * 0.5
 	_pad.queue_redraw()
 
+	var dentry: Dictionary = Settings.touch_layout.get("dash", {"x": 0.72, "y": 0.70, "scale": 0.9})
+	var dscale := clampf(float(dentry.get("scale", 0.9)), 0.6, 1.6)
+	var dcenter := Vector2(clampf(float(dentry.get("x", 0.72)), 0.05, 0.98) * vp.x,
+		clampf(float(dentry.get("y", 0.70)), 0.05, 0.98) * vp.y)
+	_dash_btn.size = Vector2(72, 72) * dscale
+	_dash_btn.radius = 30.0 * dscale
+	_dash_btn.position = dcenter - _dash_btn.size * 0.5
+	_dash_btn.queue_redraw()
+
 
 func _update_visibility() -> void:
 	visible = Settings.touch_enabled and not get_tree().paused
 	_pad.visible = visible
+	_dash_btn.visible = visible
 	if not visible:
 		_pad.reset_input()
+		_dash_btn.reset_input()
 
 
 func _process(_delta: float) -> void:
@@ -131,6 +197,9 @@ func _process(_delta: float) -> void:
 		Settings.set_joystick_vector(Vector2.ZERO)
 		if _pad._touch_index != -1 or _pad._pressing:
 			_pad.reset_input()
+	# 冲刺按钮冷却刷新
+	if _dash_btn.visible:
+		_dash_btn.queue_redraw()
 
 
 func _exit_tree() -> void:

@@ -12,7 +12,7 @@ const SETTINGS_PATH := "user://settings.json"
 const ACTION_LABELS := {
 	"move_up": "向上移动", "move_down": "向下移动", "move_left": "向左移动", "move_right": "向右移动",
 	"interact": "交互 / 使用", "attack": "近战攻击", "inventory": "打开背包", "pause": "暂停",
-	"drop": "丢弃物品", "flashlight": "手电筒",
+	"drop": "丢弃物品", "flashlight": "手电筒", "dash": "翻滚 / 冲刺（肉鸽）",
 	"use_1": "使用第 1 格", "use_2": "使用第 2 格", "use_3": "使用第 3 格", "use_4": "使用第 4 格",
 	"use_5": "使用第 5 格", "use_6": "使用第 6 格", "use_7": "使用第 7 格", "use_8": "使用第 8 格",
 	"use_9": "使用第 9 格",
@@ -29,6 +29,7 @@ const DEFAULT_BINDINGS := {
 	"pause": [{"t": "key", "c": 4194305}],
 	"drop": [{"t": "key", "c": 81}],
 	"flashlight": [{"t": "key", "c": 70}],
+	"dash": [{"t": "key", "c": 4194325}],
 	"use_1": [{"t": "key", "c": 49}], "use_2": [{"t": "key", "c": 50}], "use_3": [{"t": "key", "c": 51}],
 	"use_4": [{"t": "key", "c": 52}], "use_5": [{"t": "key", "c": 53}], "use_6": [{"t": "key", "c": 54}],
 	"use_7": [{"t": "key", "c": 55}], "use_8": [{"t": "key", "c": 56}], "use_9": [{"t": "key", "c": 57}],
@@ -41,6 +42,7 @@ const DEFAULT_TOUCH_LAYOUT := {
 	"inventory": {"x": 0.76, "y": 0.62, "scale": 0.85},
 	"drop": {"x": 0.68, "y": 0.86, "scale": 0.8},
 	"pause": {"x": 0.96, "y": 0.08, "scale": 0.8},
+	"dash": {"x": 0.72, "y": 0.70, "scale": 0.9},
 }
 
 # --- 音量（0..1）---

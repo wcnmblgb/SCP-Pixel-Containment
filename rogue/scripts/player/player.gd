@@ -35,6 +35,16 @@ var _dash_timer: float = 0.0
 var _dash_dir: Vector2 = Vector2.RIGHT
 var _dash_speed: float = 0.0
 var _shake_strength: float = 0.0
+
+# --- 主动翻滚 / 冲刺（无长矛=短翻滚，有长矛=长冲刺，随长矛等级增强）---
+const ROLL_COOLDOWN: float = 1.1
+const ROLL_DURATION: float = 0.16
+const ROLL_SPEED: float = 168.0
+const DASH_BASE_SPEED: float = 250.0
+const DASH_BASE_DURATION: float = 0.22
+var _skill_cd_timer: float = 0.0
+var _skill_afterimage_timer: float = 0.0
+var _skill_kind: String = ""  # "roll" / "dash"
 var _night_light: PointLight2D = null
 
 @onready var sprite: Sprite2D = $Sprite2D
@@ -119,6 +129,17 @@ func _physics_process(delta: float) -> void:
 		_proj_swift_timer = maxf(0.0, _proj_swift_timer - delta)
 	if _enchant_notice_cd > 0.0:
 		_enchant_notice_cd = maxf(0.0, _enchant_notice_cd - delta)
+	if _skill_cd_timer > 0.0:
+		_skill_cd_timer = maxf(0.0, _skill_cd_timer - delta)
+
+	# 主动翻滚 / 冲刺：键盘 Shift（dash 动作）或手机触屏按钮调用 try_roll_dash()
+	if Input.is_action_just_pressed("dash"):
+		try_roll_dash(input_vec)
+
+	if _skill_afterimage_timer > 0.0:
+		_skill_afterimage_timer -= delta
+		if _skill_afterimage_timer <= 0.0 and _dash_timer > 0.0:
+			_spawn_afterimage()
 
 	if _dash_timer > 0.0:
 		_dash_timer = maxf(0.0, _dash_timer - delta)
@@ -263,6 +284,70 @@ func apply_explosion_damage(amount: int, source_pos: Vector2) -> void:
 
 func is_dashing() -> bool:
 	return _dash_timer > 0.0
+
+
+## 供触屏冲刺按钮显示冷却（0=就绪，1=刚用完）
+func get_skill_cooldown_ratio() -> float:
+	var total: float = ROLL_COOLDOWN
+	if RogueState.weapons.has("spear"):
+		var lv: int = RogueState.get_weapon_level("spear")
+		total = maxf(0.55, ROLL_COOLDOWN - float(lv - 1) * 0.1)
+	return clampf(_skill_cd_timer / total, 0.0, 1.0)
+
+
+## 玩家主动位移：无长矛=短翻滚，有长矛=长冲刺（距离/速度随长矛等级提升）
+## 返回是否成功触发，供触屏按钮判断反馈
+func try_roll_dash(preferred_dir: Vector2 = Vector2.ZERO) -> bool:
+	if RogueState.is_game_over or _skill_cd_timer > 0.0:
+		return false
+	var has_spear: bool = RogueState.weapons.has("spear")
+	var dir: Vector2 = preferred_dir
+	if dir.length_squared() < 0.01:
+		dir = move_input_dir
+	if dir.length_squared() < 0.01:
+		dir = facing_dir
+	if dir.length_squared() < 0.01:
+		dir = Vector2.RIGHT
+
+	if has_spear:
+		# 长矛冲刺：等级越高，速度越快、持续越久、冷却越短
+		var lv: int = RogueState.get_weapon_level("spear")
+		var speed: float = DASH_BASE_SPEED + float(lv - 1) * 42.0
+		var duration: float = DASH_BASE_DURATION + float(lv - 1) * 0.022
+		_skill_cd_timer = maxf(0.55, ROLL_COOLDOWN - float(lv - 1) * 0.1)
+		_skill_kind = "dash"
+		start_spear_dash(dir, speed, duration, true)
+		RogueState.spawn_floating_notice.emit(global_position + Vector2(0, -18), "长矛冲刺!", Color(0.62, 0.92, 1.0), "res://assets/textures/items/wooden_spear.png")
+		RogueAudio.play("bow", -9.0, 1.5, 0.05)
+	else:
+		# 无长矛：短距离翻滚
+		_skill_cd_timer = ROLL_COOLDOWN
+		_skill_kind = "roll"
+		start_spear_dash(dir, ROLL_SPEED, ROLL_DURATION, true)
+		RogueState.spawn_floating_notice.emit(global_position + Vector2(0, -18), "翻滚", Color(0.92, 0.92, 0.72), "")
+
+	_skill_afterimage_timer = 0.045
+	_spawn_afterimage()
+	return true
+
+
+func _spawn_afterimage() -> void:
+	if not is_inside_tree():
+		return
+	var ghost := Sprite2D.new()
+	ghost.texture = sprite.texture
+	ghost.hframes = sprite.hframes
+	ghost.frame = sprite.frame
+	ghost.flip_h = sprite.flip_h
+	ghost.scale = sprite.scale
+	ghost.position = Vector2.ZERO
+	ghost.modulate = Color(0.55, 0.9, 1.0, 0.5) if _skill_kind == "dash" else Color(1.0, 0.95, 0.7, 0.42)
+	ghost.z_index = -1
+	add_child(ghost)
+	var tween := create_tween()
+	tween.tween_property(ghost, "modulate:a", 0.0, 0.28)
+	tween.parallel().tween_property(ghost, "scale", sprite.scale * 1.15, 0.28)
+	tween.tween_callback(ghost.queue_free)
 
 
 func start_spear_dash(dir: Vector2, dash_speed: float, duration: float, grant_invincible: bool = true) -> bool:

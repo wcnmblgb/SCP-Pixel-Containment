@@ -38,15 +38,12 @@ class TouchPad extends Control:
 
 	func _draw() -> void:
 		var center := size * 0.5
-		var base_color := Color(0.1, 0.85, 0.72, 0.22 if not editing else 0.32)
-		if _hover:
-			base_color.a += 0.08
-		draw_circle(center, radius, base_color)
-		var border := Color(0.63, 0.9, 0.8, 0.85) if not editing else Color(1.0, 0.78, 0.3, 0.95)
-		draw_arc(center, radius, 0.0, TAU, 40, border, 2.0, true)
+		set_meta("mc_hover", _hover)
 		if is_joystick:
-			draw_circle(center + _knob, radius * 0.42, Color(1, 1, 1, 0.35))
-			draw_arc(center + _knob, radius * 0.42, 0.0, TAU, 24, Color(1, 1, 1, 0.7), 1.5, true)
+			McTouchStyle.draw_joystick(self, center, radius, _knob, editing)
+		else:
+			McTouchStyle.draw_button(self, center, radius, "", _pressing, editing)
+		# 基岩版摇杆/按钮的操作提示文字画在控件下方
 		if caption != "":
 			var font := ThemeDB.fallback_font
 			var w := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x

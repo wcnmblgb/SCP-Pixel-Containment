@@ -70,6 +70,18 @@ var dash_interval := 3.2        # dash：冲刺冷却
 var dash_time := 0.26           # dash：冲刺持续秒数
 var dash_walk_ratio := 0.35     # dash：平时移速倍率
 
+# --- 灾厄式招式循环（Boss 专用）---
+const BOSS_PROJECTILE := preload("res://scripts/enemies/boss_projectile.gd")
+var _pattern_index: int = 0
+var _pattern_timer: float = 4.5
+var _pattern_telegraph: float = 0.0    # 冲刺前摇倒计时
+var _pattern_charge: float = 0.0       # 冲刺持续倒计时
+var _pattern_recover: float = 0.0      # 冲刺后硬直
+var _pattern_charge_dir: Vector2 = Vector2.RIGHT
+var _pattern_telegraph_dir: Vector2 = Vector2.RIGHT
+var _pattern_active: bool = false      # 招式进行中（冲刺/硬直时暂停常规行为）
+var _summon_count_override: int = -1   # 招式召唤数量（默认用 summon_count）
+
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var shadow: Sprite2D = $Shadow
 
@@ -117,7 +129,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		sprite.modulate.a = 0.55
 		return
-	if not (is_boss and boss_behavior == "stealth"):
+	if not (is_boss and boss_behavior == "stealth") and _pattern_telegraph <= 0.0:
 		sprite.modulate.a = 1.0
 
 	if stunned > 0.0:
@@ -180,6 +192,12 @@ func make_boss(data: Dictionary) -> void:
 	if boss_behavior in ["plague", "possess", "swarm"]:
 		# 生成后先等一个召唤周期，给玩家开场输出窗口
 		_mob_cd = summon_interval
+	# 灾厄招式循环：随机初始相位，避免多个 Boss 同时放招；开场给 4~6 秒输出窗口
+	_pattern_index = randi() % 3
+	_pattern_timer = randf_range(4.0, 6.0)
+	_pattern_telegraph = 0.0
+	_pattern_charge = 0.0
+	_pattern_recover = 0.0
 	queue_redraw()
 	EventBus.breach_hp_changed.emit(GameState.current_region, boss_key, hp, max_hp)
 
@@ -196,6 +214,15 @@ func _boss_behavior(delta: float) -> void:
 	_mob_cd = maxf(_mob_cd - delta, 0.0)
 	_aura_cd = maxf(_aura_cd - delta, 0.0)
 	_stealth_t += delta
+
+	# 灾厄式招式循环：冲刺前摇 / 冲刺 / 硬直期间接管移动，其余时间正常放招
+	if _tick_pattern_state(delta, target, dir):
+		_knockback = _knockback.move_toward(Vector2.ZERO, 480.0 * delta)
+		move_and_slide()
+		_try_contact_damage(target)
+		return
+	_tick_pattern_schedule(delta, dir)
+
 	match boss_behavior:
 		"dash":
 			if _dash_time > 0.0:
@@ -247,6 +274,71 @@ func _boss_behavior(delta: float) -> void:
 	_knockback = _knockback.move_toward(Vector2.ZERO, 480.0 * delta)
 	move_and_slide()
 	_try_contact_damage(target)
+
+
+## 招式进行中（前摇/冲刺/硬直）返回 true 并接管移动
+func _tick_pattern_state(delta: float, target: Node2D, dir: Vector2) -> bool:
+	if _pattern_telegraph > 0.0:
+		_pattern_telegraph -= delta
+		# 前摇：锁定玩家方向、原地蓄力闪烁
+		_pattern_telegraph_dir = dir
+		sprite.modulate.a = 0.45 + 0.35 * absf(sin(_anim_time * 22.0))
+		queue_redraw()
+		if _pattern_telegraph <= 0.0:
+			_pattern_charge_dir = _pattern_telegraph_dir
+			_pattern_charge = 0.30
+			_pattern_recover = 0.7
+			_restore_tint()
+			AudioManager.play("bow", -12, 1.4)
+		velocity = Vector2.ZERO
+		return true
+	if _pattern_charge > 0.0:
+		_pattern_charge -= delta
+		velocity = _pattern_charge_dir * base_speed * 2.6 + _knockback
+		return true
+	if _pattern_recover > 0.0:
+		_pattern_recover -= delta
+		velocity = Vector2.ZERO
+		return true
+	return false
+
+
+## 招式调度：按序列循环释放 冲刺 / 环形弹幕 / 召唤
+func _tick_pattern_schedule(delta: float, dir: Vector2) -> void:
+	_pattern_timer -= delta
+	if _pattern_timer > 0.0:
+		return
+	var kind: int = _pattern_index % 3
+	_pattern_index += 1
+	match kind:
+		0:
+			# 预警冲刺：前摇 0.6s
+			_pattern_telegraph = 0.6
+			_pattern_timer = 5.0
+			EventBus.emit_toast("%s 正在蓄力突进！" % display_name)
+		1:
+			# 环形弹幕
+			_pattern_ring_barrage()
+			_pattern_timer = 4.5
+		2:
+			# 召唤小怪（复用已有召唤逻辑）
+			_spawn_minions(summon_count)
+			_pattern_timer = 5.5
+
+
+func _pattern_ring_barrage() -> void:
+	var count: int = 12
+	var base_angle: float = randf() * TAU
+	var dmg: float = maxf(2.0, melee_damage * 0.35)
+	var tint := Color(0.95, 0.35, 0.45) if boss_behavior != "burn" else Color(1.0, 0.6, 0.2)
+	for i in range(count):
+		var proj: Area2D = BOSS_PROJECTILE.new() as Area2D
+		var shoot_dir: Vector2 = Vector2.from_angle(base_angle + TAU * float(i) / float(count))
+		proj.global_position = global_position + shoot_dir * 16.0
+		get_parent().add_child(proj)
+		proj.setup(shoot_dir, dmg, 118.0, tint)
+	AudioManager.play("bow", -10, 1.2)
+	_spawn_aura()  # 复用光环特效作为释放反馈
 
 
 func _spawn_minions(count: int) -> void:
