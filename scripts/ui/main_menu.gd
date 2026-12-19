@@ -17,6 +17,9 @@ const ICON_ROW: Array[Array] = [
 	["res://assets/textures/items/diamond.png", 44.0],
 ]
 
+var _continue_button: Button
+var _delete_button: Button
+
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -111,6 +114,7 @@ func _build_center() -> void:
 	var continue_button := _button("继续游戏", GameState.has_save(), Color.WHITE)
 	continue_button.pressed.connect(_on_continue)
 	column.add_child(continue_button)
+	_continue_button = continue_button
 
 	var rogue_button := _button("肉鸽模式：我的世界幸存者", true, Color(0.55, 0.96, 1.0))
 	rogue_button.pressed.connect(_on_rogue)
@@ -119,6 +123,11 @@ func _build_center() -> void:
 	var settings_button := _button("选项设置", true, Color.WHITE)
 	settings_button.pressed.connect(_on_settings)
 	column.add_child(settings_button)
+
+	var delete_button := _button("删除存档", GameState.has_save() or _has_rogue_save(), Color(1.0, 0.62, 0.62))
+	delete_button.pressed.connect(_on_delete_save)
+	column.add_child(delete_button)
+	_delete_button = delete_button
 
 	var quit_button := _button("退出游戏", true, Color.WHITE)
 	quit_button.pressed.connect(func() -> void: get_tree().quit())
@@ -202,6 +211,24 @@ func _on_settings() -> void:
 	var panel := preload("res://scripts/ui/settings_panel.gd").new()
 	add_child(panel)
 	panel.open()
+
+
+func _has_rogue_save() -> bool:
+	return FileAccess.file_exists("user://save_data.json")
+
+
+func _on_delete_save() -> void:
+	var dialog := preload("res://scripts/ui/delete_save_dialog.gd").new()
+	add_child(dialog)
+	dialog.confirmed.connect(_refresh_save_buttons)
+	dialog.open()
+
+
+func _refresh_save_buttons() -> void:
+	if _continue_button != null:
+		_continue_button.disabled = not GameState.has_save()
+	if _delete_button != null:
+		_delete_button.disabled = not (GameState.has_save() or _has_rogue_save())
 
 
 func _on_rogue() -> void:

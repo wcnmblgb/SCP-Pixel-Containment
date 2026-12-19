@@ -12,6 +12,7 @@ config_version=5
 
 config/name="SCP：像素收容"
 config/description="SCP 像素收容：Among Us 式伪 3D 顶视生存收容游戏"
+config/version="1.2.2"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="mc_survivors"

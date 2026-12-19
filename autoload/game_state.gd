@@ -21,6 +21,9 @@ const REGION_CONTAINMENT_MAX := 100.0
 
 # 彩蛋：↑↑↓↓←→←→BA —— 生命 ×30、伤害 ×10（仅剧情模式；再次输入可关闭）
 const KONAMI_CODE: Array[int] = [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LEFT, KEY_RIGHT, KEY_B, KEY_A]
+# 手机触屏版：虚拟摇杆推 上上下下左右左右，再按虚拟「攻击」「交互」键
+const KONAMI_TOUCH_SEQ: Array[String] = ["up", "up", "down", "down", "left", "right", "left", "right", "attack", "interact"]
+const JOY_DIR_DEADZONE := 0.45
 const KONAMI_HP_MULT := 30.0
 const KONAMI_DAMAGE_MULT := 10.0
 
@@ -66,6 +69,8 @@ var suspended := false             # 进入肉鸽模式时挂起收容模式的�
 # 彩蛋状态（不存档，重开/读档自动关闭）
 var konami_active := false
 var _konami_index := 0
+var _touch_konami_index := 0       # 手机摇杆序列进度
+var _touch_konami_last_dir := ""    # 当前摇杆方向（回中后清空，保证同一方向要重新推才算一次）
 
 
 func _ready() -> void:
@@ -100,6 +105,7 @@ func heal_after_kill() -> void:
 func _process(delta: float) -> void:
 	if suspended:
 		return
+	_poll_touch_konami()
 	if dead:
 		return
 	play_time += delta
@@ -133,7 +139,53 @@ func _input(event: InputEvent) -> void:
 		_konami_index = 0
 
 
+## 手机触屏彩蛋：不和键盘 _input 混用状态，直接读摇杆向量 +「攻击」「交互」动作
+func _poll_touch_konami() -> void:
+	if not Settings.touch_enabled:
+		_touch_konami_index = 0
+		_touch_konami_last_dir = ""
+		return
+	# 1) 虚拟摇杆方向：推出去算一次，回中后才能再推同一个方向；直接换方向算新的一次
+	var vec: Vector2 = Settings.joystick_vector
+	var dir := ""
+	if vec.length() > JOY_DIR_DEADZONE:
+		var ax := absf(vec.x)
+		var ay := absf(vec.y)
+		# 斜向（接近 45°）不算方向，避免手指回中/换向时蹭出错误方向
+		if maxf(ax, ay) >= minf(ax, ay) * 1.25:
+			if ax > ay:
+				dir = "right" if vec.x > 0.0 else "left"
+			else:
+				dir = "down" if vec.y > 0.0 else "up"
+	if dir == "":
+		_touch_konami_last_dir = ""
+	elif dir != _touch_konami_last_dir:
+		_touch_konami_last_dir = dir
+		_feed_touch_konami(dir)
+	# 2) 最后的「攻击」「交互」：虚拟按钮走 Input action，和键盘的 J/E 同一条路径
+	if Input.is_action_just_pressed("attack"):
+		_feed_touch_konami("attack")
+	if Input.is_action_just_pressed("interact"):
+		_feed_touch_konami("interact")
+
+
+func _feed_touch_konami(token: String) -> void:
+	if suspended:
+		return
+	if token == KONAMI_TOUCH_SEQ[_touch_konami_index]:
+		_touch_konami_index += 1
+		if _touch_konami_index >= KONAMI_TOUCH_SEQ.size():
+			_touch_konami_index = 0
+			_toggle_konami()
+	elif token == KONAMI_TOUCH_SEQ[0]:
+		_touch_konami_index = 1
+	else:
+		_touch_konami_index = 0
+
+
 func _toggle_konami() -> void:
+	_konami_index = 0
+	_touch_konami_index = 0
 	konami_active = not konami_active
 	if konami_active:
 		max_hp = base_max_hp * KONAMI_HP_MULT
@@ -197,6 +249,8 @@ func _tick_breaches(delta: float) -> void:
 func _reset_run_state() -> void:
 	konami_active = false
 	_konami_index = 0
+	_touch_konami_index = 0
+	_touch_konami_last_dir = ""
 	damage_multiplier = 1.0
 	base_max_hp = DEFAULT_MAX_HP
 	max_hp = base_max_hp

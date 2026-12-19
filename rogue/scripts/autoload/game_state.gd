@@ -718,6 +718,46 @@ func save_data() -> void:
 		f.close()
 
 
+## 删除肉鸽局外存档，并把内存中的局外状态重置为初始值。
+## 注意：不要在这里调用 save_data()，否则会立刻把默认档写回磁盘。
+func delete_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	# 重置局外状态（与脚本中字段的初始值保持一致）
+	diamonds = 0
+	meta_upgrades = {
+		"weapon_t1_gold": false,
+		"weapon_t2_copper": false,
+		"armor_t1_copper": false,
+		"armor_t2_gold": false,
+		"unlock_crossbow": false,
+	}
+	equipped_ranged = "bow"
+	game_mode = "normal"
+	unlocked_characters = {
+		"steve": true,
+		"alex": true,
+		"ari": false,
+		"efe": false,
+	}
+	unlocked_modes = {
+		"normal": true,
+		"fast": false,
+	}
+	last_run_unlocks.clear()
+	audio_settings = {
+		"master": 1.0,
+		"bgm": 1.0,
+		"sfx": 1.0,
+	}
+	# 通知 UI 刷新（钻石、升级、解锁、模式、音量）
+	diamonds_changed.emit(diamonds)
+	meta_changed.emit()
+	unlocks_changed.emit()
+	game_mode_changed.emit(game_mode)
+	audio_settings_changed.emit()
+
+
 func get_audio_volume(bus_key: String) -> float:
 	return clampf(float(audio_settings.get(bus_key, 1.0)), 0.0, 1.0)
 
