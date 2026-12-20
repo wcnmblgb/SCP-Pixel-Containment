@@ -18,7 +18,10 @@ const ARMOR_SHEETS: Dictionary = {
 
 var facing_dir: Vector2 = Vector2.RIGHT
 var facing_x: float = 1.0  # 记录最后水平朝向（1.0=右, -1.0=左），供铁剑左右挥砍使用
-var aim_dir: Vector2 = Vector2.RIGHT  # 攻击朝向：电脑端跟随鼠标，手机端回退为水平朝向
+var aim_dir: Vector2 = Vector2.RIGHT  # 攻击朝向：电脑端全程跟随鼠标（移动/冲刺时也一样），纯触屏才回退为移动朝向
+var _mouse_aim_active: bool = true  # 当前是否由鼠标接管瞄准（键鼠操作始终为 true，不受触屏开关影响）
+var _last_vp_mouse_pos: Vector2 = Vector2.ZERO
+var _touch_input_timer: float = 0.0
 var move_input_dir: Vector2 = Vector2.ZERO
 var is_actively_moving: bool = false
 var _walk_time: float = 0.0
@@ -59,6 +62,9 @@ var _night_light: PointLight2D = null
 
 func _ready() -> void:
 	add_to_group("player")
+	# 没有触屏的设备（电脑）默认由鼠标接管瞄准；有触屏时由实际输入设备动态切换
+	_mouse_aim_active = not DisplayServer.is_touchscreen_available()
+	_last_vp_mouse_pos = get_viewport().get_mouse_position()
 	var cdef: Dictionary = RogueState.get_character_def()
 	var sheet_path: String = cdef.get("sheet", "")
 	if sheet_path != "" and ResourceLoader.exists(sheet_path):
@@ -109,10 +115,18 @@ func _physics_process(delta: float) -> void:
 	var joy := Settings.get_joystick_vector()
 	if joy.length() > 0.12:
 		input_vec = joy.limit_length(1.0)
+	# 输入设备判定：鼠标一动就由鼠标接管瞄准；摇杆/触屏操作才切回触屏瞄准
+	_touch_input_timer = maxf(0.0, _touch_input_timer - delta)
+	var vp_mouse: Vector2 = get_viewport().get_mouse_position()
+	if _touch_input_timer <= 0.0 and vp_mouse.distance_squared_to(_last_vp_mouse_pos) > 0.25:
+		_mouse_aim_active = true
+	_last_vp_mouse_pos = vp_mouse
+	if joy.length() > 0.12:
+		_mouse_aim_active = false
 	if input_vec.length_squared() > 0.01:
 		is_actively_moving = true
 		move_input_dir = input_vec.normalized()
-		if _dash_timer <= 0.0:
+		if _dash_timer <= 0.0 and not _mouse_aim_active:
 			facing_dir = move_input_dir
 			if absf(input_vec.x) > 0.05:
 				facing_x = signf(input_vec.x)
@@ -126,7 +140,7 @@ func _physics_process(delta: float) -> void:
 			_walk_time = 0.0
 			sprite.frame = 0
 
-	# 攻击朝向：电脑端跟随鼠标，手机端回退为移动/水平朝向（木剑等近战武器据此挥砍）
+	# 攻击朝向：电脑端全程跟随鼠标（移动时也不会被方向键改写），纯触屏回退为移动/水平朝向
 	_update_aim_dir()
 
 	if _proj_swift_timer > 0.0:
@@ -421,19 +435,27 @@ func _on_totem_activated(revive_hp: int) -> void:
 			enemy.take_damage(1, push_dir * 185.0, Color(1.0, 0.92, 0.35), "melee")
 
 
-## 电脑端攻击朝向跟随鼠标；手机端回退为移动朝向/水平朝向
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		_touch_input_timer = 0.5
+		_mouse_aim_active = false
+	elif event is InputEventMouseMotion or event is InputEventMouseButton:
+		# device == -1 是触屏模拟出来的鼠标事件，不能算作鼠标操作
+		if event.device != -1:
+			_mouse_aim_active = true
+
+
+## 电脑端攻击朝向全程跟随鼠标（移动、冲刺时也由鼠标决定）；纯触屏才回退为移动朝向
 func _update_aim_dir() -> void:
-	if _dash_timer > 0.0:
-		return  # 冲刺期间锁定朝向，由冲刺方向接管
-	var use_mouse: bool = not DisplayServer.is_touchscreen_available() and not Settings.touch_enabled
-	if use_mouse:
+	if _mouse_aim_active:
 		var md: Vector2 = get_global_mouse_position() - global_position
 		if md.length() > 4.0:
 			aim_dir = md.normalized()
-			# 人物贴图只有左右翻转，按鼠标水平分量决定朝向
-			if absf(aim_dir.x) > 0.05:
+			# 人物贴图只有左右翻转；冲刺期间不改翻转，朝向仍由冲刺方向接管
+			if _dash_timer <= 0.0 and absf(aim_dir.x) > 0.05:
 				facing_x = signf(aim_dir.x)
 				sprite.flip_h = facing_x < 0.0
+				facing_dir = aim_dir
 			return
 	# 触屏：跟随移动朝向
 	if move_input_dir.length_squared() > 0.01:
