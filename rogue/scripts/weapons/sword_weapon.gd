@@ -29,11 +29,11 @@ func _try_fire() -> bool:
 	var col: Color = Color(1.0, 0.56, 0.22) if has_fire else (tier["color"] as Color)
 	var b_dur: float = 3.0 if has_fire else 0.0
 
-	var dir_x: float = _get_player_facing_x()
-	_spawn_horizontal_slash(Vector2(dir_x, 0.0), dmg, radius, knock, tex, col, half_ang, b_dur)
+	var aim: Vector2 = _get_player_aim_dir()
+	_spawn_horizontal_slash(aim, dmg, radius, knock, tex, col, half_ang, b_dur)
 
 	if weapon_level >= 2:
-		var back_dir := Vector2(-dir_x, 0.0)
+		var back_dir := -aim
 		schedule_burst(0.12, func() -> void:
 			if is_inside_tree() and not RogueState.is_game_over:
 				_spawn_horizontal_slash(back_dir, dmg, radius, knock, tex, col, half_ang, b_dur)
@@ -41,11 +41,14 @@ func _try_fire() -> bool:
 	return true
 
 
-func _get_player_facing_x() -> float:
+## 攻击朝向：电脑端读玩家的鼠标朝向 aim_dir，手机端回退为水平朝向
+func _get_player_aim_dir() -> Vector2:
 	var player := get_tree().get_first_node_in_group("player")
+	if player != null and player.has_method("get_aim_dir"):
+		return (player.call("get_aim_dir") as Vector2).normalized()
 	if player != null and player.get("facing_x") != null:
-		return float(player.get("facing_x"))
-	return 1.0
+		return Vector2(float(player.get("facing_x")), 0.0)
+	return Vector2.RIGHT
 
 
 func _spawn_horizontal_slash(dir: Vector2, dmg: int, radius: float, knock: float, tex: Texture2D, col: Color, half_ang: float = 44.0, b_dur: float = 0.0) -> void:

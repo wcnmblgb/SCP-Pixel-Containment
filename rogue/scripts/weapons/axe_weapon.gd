@@ -76,6 +76,9 @@ func _try_fire() -> bool:
 
 func _get_facing_dir() -> Vector2:
 	var player := get_tree().get_first_node_in_group("player")
+	# 电脑端跟随鼠标朝向，手机端回退为移动朝向
+	if player != null and player.has_method("get_aim_dir"):
+		return (player.call("get_aim_dir") as Vector2).normalized()
 	if player != null and player.get("facing_dir") != null:
 		var fd: Vector2 = player.get("facing_dir") as Vector2
 		if fd.length_squared() > 0.01:

@@ -18,6 +18,7 @@ const ARMOR_SHEETS: Dictionary = {
 
 var facing_dir: Vector2 = Vector2.RIGHT
 var facing_x: float = 1.0  # 记录最后水平朝向（1.0=右, -1.0=左），供铁剑左右挥砍使用
+var aim_dir: Vector2 = Vector2.RIGHT  # 攻击朝向：电脑端跟随鼠标，手机端回退为水平朝向
 var move_input_dir: Vector2 = Vector2.ZERO
 var is_actively_moving: bool = false
 var _walk_time: float = 0.0
@@ -124,6 +125,9 @@ func _physics_process(delta: float) -> void:
 		if _dash_timer <= 0.0:
 			_walk_time = 0.0
 			sprite.frame = 0
+
+	# 攻击朝向：电脑端跟随鼠标，手机端回退为移动/水平朝向（木剑等近战武器据此挥砍）
+	_update_aim_dir()
 
 	if _proj_swift_timer > 0.0:
 		_proj_swift_timer = maxf(0.0, _proj_swift_timer - delta)
@@ -417,12 +421,34 @@ func _on_totem_activated(revive_hp: int) -> void:
 			enemy.take_damage(1, push_dir * 185.0, Color(1.0, 0.92, 0.35), "melee")
 
 
+## 电脑端攻击朝向跟随鼠标；手机端回退为移动朝向/水平朝向
+func _update_aim_dir() -> void:
+	if _dash_timer > 0.0:
+		return  # 冲刺期间锁定朝向，由冲刺方向接管
+	var use_mouse: bool = not DisplayServer.is_touchscreen_available() and not Settings.touch_enabled
+	if use_mouse:
+		var md: Vector2 = get_global_mouse_position() - global_position
+		if md.length() > 4.0:
+			aim_dir = md.normalized()
+			# 人物贴图只有左右翻转，按鼠标水平分量决定朝向
+			if absf(aim_dir.x) > 0.05:
+				facing_x = signf(aim_dir.x)
+				sprite.flip_h = facing_x < 0.0
+			return
+	# 触屏：跟随移动朝向
+	if move_input_dir.length_squared() > 0.01:
+		aim_dir = move_input_dir.normalized()
+	else:
+		aim_dir = Vector2(facing_x, 0.0)
+
+
+## 供武器读取攻击朝向
+func get_aim_dir() -> Vector2:
+	return aim_dir.normalized() if aim_dir.length_squared() > 0.01 else Vector2.RIGHT
+
+
 func get_shield_dir() -> Vector2:
-	if is_actively_moving and move_input_dir.length_squared() > 0.01:
-		return move_input_dir.normalized()
-	if facing_dir.length_squared() > 0.01:
-		return facing_dir.normalized()
-	return Vector2.RIGHT
+	return get_aim_dir()
 
 
 func _try_shield_block(source_pos: Vector2) -> bool:
